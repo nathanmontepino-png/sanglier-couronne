@@ -1,0 +1,29 @@
+/* Construction et parcours : places laissées au menu du bas, actions d'une salle, vue du dehors. */
+:root{--dh:80px}
+#panel{bottom:calc(var(--dh) + 22px + var(--sb))}
+#hint,#zoomer{bottom:calc(var(--dh) + 20px + var(--sb))}
+#toasts{bottom:calc(var(--dh) + 18px + var(--sb))}
+body:has(#hint:not([hidden])) #toasts{bottom:calc(var(--dh) + 82px + var(--sb))}
+#hint span{max-width:min(30rem,56vw)}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.acts button{display:grid;justify-items:center;align-content:start;gap:2px;min-height:76px;padding:8px 2px 6px;border:1px solid var(--line2);border-radius:var(--r);background:var(--card);box-shadow:0 2px 0 var(--line2);color:var(--ink)}
+.acts button:hover:not([disabled]){background:#fffef8;border-color:var(--gold-d)}
+.acts button[disabled]{opacity:.5;cursor:not-allowed}
+.acts b{font-size:.92rem;line-height:1.1}
+.acts small{display:flex;align-items:center;gap:2px;font-size:.84rem;color:var(--ink2);line-height:1.15;text-align:center}
+ul.neufs{font-size:.95rem}
+/* Bouton « façade » : toujours à l'écran ; il se range à côté du panneau ouvert */
+#zoomer button[data-a="facade"]{height:48px;color:var(--red2)}
+#zoomer button[data-a="facade"].on{background:var(--gold);color:var(--ink)}
+#zoomer.seul button:not([data-a="facade"]),body.ext-on #zoomer button:not([data-a="facade"]){display:none}
+body.ext-on #hint,body.ext-on #goals,body.ext-on #tip{display:none!important}
+@media(min-width:761px){body:has(#panel:not([hidden])) #zoomer{right:calc(min(30rem,100vw - 24px) + 24px)}}
+@media(max-width:760px){
+#panel{bottom:calc(var(--dh) + 10px + var(--sb))}
+#hint,#toasts{bottom:calc(var(--dh) + 12px + var(--sb))}
+#zoomer{bottom:calc(var(--dh) + 14px + var(--sb));right:8px}
+body:has(#panel:not([hidden])) #zoomer{display:none}
+body:has(#panel:not([hidden])) #goals{display:none!important}
+}
+/* vue du dehors sur téléphone : le panneau reste bas pour laisser voir la façade */
+@media(max-width:760px){#panel[data-t=ext]{height:46%}}

@@ -1,0 +1,9 @@
+/* Onglet « Façade » : les embellissements du dehors, dans le grand panneau */
+.xb{font-weight:800}
+.xb span{display:block;font-weight:500;font-size:.95rem;color:var(--ink2)}
+.xb .xs{display:inline;font-size:1.15rem;color:var(--gold-d);letter-spacing:2px}
+.xb .xs.off{opacity:.25}
+.card.xc>img{width:48px;height:48px;border-radius:9px;background:radial-gradient(circle at 40% 30%,#fff8e6,#e0c994)}
+.xc.own{background:#eaecc6;border-color:var(--ok)}
+.xp{display:grid;justify-items:end;gap:1px;text-align:right}
+.xp small{font-size:.8rem;font-weight:800;color:var(--ok);white-space:nowrap}

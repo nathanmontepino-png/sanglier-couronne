@@ -1,0 +1,51 @@
+/* Jeu installé sur un téléphone : encoches, gestes du système, et disposition resserrée quand on le tient couché.
+   Chargé en dernier. */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+html,body{overscroll-behavior:none}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+
+/* ---------- téléphone couché : le menu passe sur le côté, la maison prend toute la hauteur ---------- */
+@media (orientation:landscape) and (max-height:500px){
+:root{--dw:calc(5rem + var(--sl))}
+
+#top{flex-wrap:nowrap;gap:5px;padding:calc(3px + var(--st)) calc(6px + var(--sr)) 3px calc(6px + var(--sl))}
+#top .st{flex:0 1 auto;min-width:0;min-height:34px;padding:1px 9px 1px 5px;gap:5px}
+#top .st small{display:none}#top .st b{font-size:1rem}
+#top .day{margin-left:auto}#top .day small{display:none}#top .day .sun{display:block}
+#top .spd{margin-left:0;flex:none;padding:2px}#top .spd button{width:36px;height:32px}
+
+#dock{left:calc(5px + var(--sl));top:calc(var(--th,44px) + 6px);bottom:auto;transform:none;flex-direction:column;justify-content:flex-start;gap:3px;width:auto;max-width:none;max-height:calc(100dvh - var(--th,44px) - 12px - var(--sb));overflow-y:auto;scrollbar-width:none;padding:4px;border-radius:15px}
+#dock button{flex:none;width:4.4rem;min-height:56px;padding:3px 2px;font-size:.74rem;line-height:1.05}
+#dock img{width:30px;height:30px}
+#dock .seal{top:1px;right:6px}
+#dock button.neuf::after{top:0}
+
+#goals{left:calc(var(--dw) + 8px);top:calc(var(--th,44px) + 6px);width:auto;max-width:14rem;max-height:calc(100dvh - var(--th,44px) - 14px - var(--sb));padding:7px 9px 9px;font-size:.9rem}
+#goals ul{margin-top:6px;gap:6px}#goals li,#goals .tip{font-size:.85rem}
+
+#zoomer{right:calc(6px + var(--sr));bottom:calc(6px + var(--sb));gap:4px}
+#zoomer button{width:40px;height:40px;font-size:1.35rem}
+body:has(#panel:not([hidden])) #zoomer{display:none}
+
+#panel{left:auto;right:calc(5px + var(--sr));top:calc(var(--th,44px) + 4px);bottom:calc(5px + var(--sb));width:min(27rem,calc(100vw - var(--dw) - 130px));height:auto;border-width:3px;border-radius:16px}
+.ph header{padding-block:1px}.ph h2{font-size:1.3rem}.ph .x{width:34px;height:34px}
+.tabs{gap:1px;padding:2px 3px 0}.tabs button{font-size:.76rem;padding:2px 0 3px}.tabs img{width:22px;height:22px}
+#pb{padding:8px 10px 10px;overflow-x:hidden}.stick{margin:0 -10px -10px;bottom:-10px;padding-inline:10px}
+
+#hint{bottom:calc(6px + var(--sb))}
+#toasts,body:has(#hint:not([hidden])) #toasts{left:calc(var(--dw) + 10px);bottom:calc(6px + var(--sb))}
+body:has(#hint:not([hidden])) #toasts{bottom:calc(68px + var(--sb))}
+
+#coach{width:min(23rem,48vw);max-height:calc(100dvh - 12px);overflow-y:auto;padding:8px 10px 7px;gap:9px;font-size:.92rem;line-height:1.3}
+#coach h3{font-size:1.08rem}#coach .pt img,#coach .pt canvas{display:block;width:44px;height:auto}
+.sheet{padding:12px 16px;gap:10px;max-height:calc(100dvh - 12px)}.sheet h2{font-size:1.6rem}
+}
+
+/* encoches sur les autres dispositions */
+@media (orientation:portrait){
+#top{padding-left:calc(6px + var(--sl));padding-right:calc(6px + var(--sr))}
+}
+
+/* écran titre : le bouton d'installation prend sa propre ligne */
+.ttl .row [data-a="installer"]{flex-basis:100%}

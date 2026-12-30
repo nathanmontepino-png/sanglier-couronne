@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sanglier">
+<meta name="theme-color" content="#22150d">
+<title>Au Sanglier Couronné</title>
+<meta name="claude:search" content="Jeu de gestion en 2D : une taverne médiévale vue en coupe, façon maison de poupée. On bâtit des salles, on brasse et découvre des bières, on embauche, on sert les clients, on honore des contrats et on prépare le banquet du roi. Style enluminure, lapis, or et vermillon. Habitués à apprivoiser, expéditions d’aventuriers, partie de dés, arbre de savoirs, concours de bières, fêtes de saison. Autres noms : tavern management game, tycoon, simulation de brasserie, du genre d'Ale Abbey.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/jeu.css">
+<link rel="stylesheet" href="css/comptoir.css">
+<link rel="stylesheet" href="css/exterieur.css">
+<link rel="stylesheet" href="css/appli.css">
+</head>
+<body>
+<canvas id="cv" aria-label="La taverne, vue en coupe"></canvas>
+<header id="top" hidden></header>
+<aside id="goals" hidden></aside>
+<div id="toasts" aria-live="polite"></div>
+<section id="panel" hidden></section>
+<div id="hint" hidden></div>
+<nav id="dock" hidden></nav>
+<div id="zoomer" hidden><button data-a="facade" aria-label="Voir la taverne de dehors" aria-pressed="false" title="Voir la taverne de dehors (F)"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12L13 3l10 9M5 11v12h16V11"/><path d="M10.5 23v-6a2.5 2.5 0 015 0v6M8 13.5h2.5M15.5 13.5H18"/></svg></button><button data-a="zoom:+" aria-label="Zoomer">+</button><button data-a="zoom:-" aria-label="Dézoomer">−</button><button data-a="recenter" aria-label="Recentrer la vue"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div>
+<div id="tip" hidden></div>
+<div id="spot" hidden></div>
+<div id="coach" role="status" hidden></div>
+<div id="modal" hidden></div>
+<script src="js/skin.js"></script>
+<script src="js/data.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/art-world.js"></script>
+<script src="js/art-people.js"></script>
+<script src="js/events.js"></script>
+<script src="js/sons.js"></script>
+<script src="js/musique.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/plus.js"></script>
+<script src="js/tuto.js"></script>
+<script src="js/works.js"></script>
+<script src="js/vie.js"></script>
+<script src="js/comptoir.js"></script>
+<script src="js/exterieur.js"></script>
+<script src="js/visiteurs.js"></script>
+<script src="js/voies.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/chantier.js"></script>
+<script src="js/lecon.js"></script>
+<script src="js/parties.js"></script>
+<script src="js/appli.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
