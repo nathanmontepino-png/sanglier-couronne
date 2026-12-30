@@ -277,7 +277,7 @@ const Comptoir = (() => {
         else if (x < .35 && S.barrels.length < Sim.barrelCap()) { const s = hasard(S.known); Sim.addBarrels(s, 85, 1); d = `Un vieux fût oublié, et bien vieilli : ${STYLES[s].name}, qualité 85. Il roule jusqu’à la cave.`; }
         else { const n = 20 + (Math.random() * 21 | 0); Sim.earn(n, 'divers'); d = `La pelle sonne : un pot de vieux deniers. +${n}.`; }
       } else if (k === 'grimoire') {
-        const l = Object.keys(STYLES).filter(s => !S.known.includes(s) && !S.hints.includes(s));
+        const l = Object.keys(STYLES).filter(s => !STYLES[s].cadeau && !S.known.includes(s) && !S.hints.includes(s));
         if (l.length) { const s = l[0]; S.hints.push(s); d = `Une page tachée de cire : ${STYLES[s].name}. ${STYLES[s].hint}`; } else { Sim.gainSavoir(1); d = 'Aucune recette inconnue, mais une belle marge annotée. Savoir +1.'; }
       } else {
         const [titre, texte, type, n] = CHRONIQUE[c.chronique++];
@@ -301,7 +301,7 @@ const Comptoir = (() => {
       const n = p.skill, boss = p.role === 'tavernier';
       const ardeur = Sim.eff(p), vit = (.9 + .06 * n) * (p.trait === 'rapide' ? 1.25 : 1) * (Sim.knows('cadence') ? 1.12 : 1);
       const xp = n >= 5 ? 1 : Math.floor((p.xp || 0) / (n * 60) * 20) / 20;
-      const apt = [['Ardeur', Math.round(ardeur * 100) + ' %'], ['Allure', Math.round(vit * 100) + ' %']];
+      const apt = [['Ardeur', Math.round(ardeur * 100) + ' %'], ['Allure', Math.round(vit * 100) + ' %']]; if (p.special && typeof Rencontres !== 'undefined') apt.push(['Don', Rencontres.don(p)]);
       if (!boss && p.moral < 30) apt.push(['Moral en berne', 'ardeur réduite de 30 %']);
       return `<div class="fiche w"><div class="niv"><span class="et" aria-label="Niveau ${n} sur 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span><b>${TALENTS[p.role][n - 1]}</b><small>${n >= 5 ? 'au sommet de son art' : `${Math.round(xp * 100)} % vers le niveau ${n + 1}`}</small></div>${UI.bar(xp, 'g')}
 <div class="apt">${apt.map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('')}</div>

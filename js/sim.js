@@ -6,7 +6,7 @@ const Sim = {
 
   /* ---------- branchements des autres modules (voir dev/CONTRAT-v9.md) ---------- */
   mods(fn, arg) {
-    for (const m of [typeof Comptoir !== 'undefined' && Comptoir, typeof Exterieur !== 'undefined' && Exterieur, typeof Visiteurs !== 'undefined' && Visiteurs]) if (m && m[fn]) try { m[fn](arg); } catch (e) { if (!this.modErr) { this.modErr = 1; console.error(e); } }
+    for (const m of [typeof Comptoir !== 'undefined' && Comptoir, typeof Exterieur !== 'undefined' && Exterieur, typeof Visiteurs !== 'undefined' && Visiteurs, typeof Rencontres !== 'undefined' && Rencontres]) if (m && m[fn]) try { m[fn](arg); } catch (e) { if (!this.modErr) { this.modErr = 1; console.error(e); } }
   },
   price(cat, id, base, own = base) { const C = typeof Comptoir !== 'undefined' && Comptoir; return C && C.prix ? Math.max(0, Math.round(C.prix(cat, id, base))) : own; }, // prix de vente réel
   welcome(cat, id, base) { const C = typeof Comptoir !== 'undefined' && Comptoir; return C && C.accueil ? C.accueil(cat, id, base) : null; }, // { envie, humeur }
@@ -15,7 +15,8 @@ const Sim = {
   /* ---------- paliers de progression ---------- */
   ch() { return this.S.ancien ? 9 : this.S.chapter; }, // les parties d'avant les paliers gardent tous leurs droits
   voie(k) { return this.S.voie === k; },
-  lock(d) { if (d.voie) { if (!this.voie(d.voie)) return 'Réservé à une autre spécialité'; if (this.S.rooms.some(r => ROOMS[r.type] === d)) return 'Un seul suffit'; } if ((d.ch || 0) > this.ch()) return `Débloqué au chapitre ${d.ch + 1}`; if (this.S.renown < (d.renown || 0)) return `Débloqué à ${d.renown} de renommée`; return ''; },
+  offert(k) { return typeof Rencontres !== 'undefined' && Rencontres.a(k); },
+  lock(d) { if (d.cadeau && !this.offert(d.cadeau)) return 'Se gagne lors d’une rencontre'; if (d.voie) { if (!this.voie(d.voie)) return 'Réservé à une autre spécialité'; if (this.S.rooms.some(r => ROOMS[r.type] === d)) return 'Un seul suffit'; } if ((d.ch || 0) > this.ch()) return `Débloqué au chapitre ${d.ch + 1}`; if (this.S.renown < (d.renown || 0)) return `Débloqué à ${d.renown} de renommée`; return ''; },
   feature(k) { return this.ch() >= FEATURES[k]; },
   styleOpen(k) { return this.S.known.includes(k) || (STYLES[k].ch || 0) <= this.ch(); },
   maxLevel(type) { const c = this.ch(); return Math.min(ROOMS[type].max, c >= 3 ? 3 : c >= 1 || type === 'cave' ? 2 : 1); }, // la cave s’agrandit dès le début
@@ -251,7 +252,7 @@ const Sim = {
   dist(a, b) { return Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0)); },
   nearest(rec, filter) {
     const p = this.profile(rec); let best = null;
-    for (const k in STYLES) if (!filter || filter(k)) { const d = this.dist(p, this.profile(STYLES[k].ref)); if (!best || d < best.d) best = { style: k, d }; }
+    for (const k in STYLES) if ((!STYLES[k].cadeau || this.offert(k)) && (!filter || filter(k))) { const d = this.dist(p, this.profile(STYLES[k].ref)); if (!best || d < best.d) best = { style: k, d }; }
     return best;
   },
   units(rec) { let n = 0; for (const k in rec) n += rec[k]; return n; },
@@ -283,7 +284,7 @@ const Sim = {
   startBrew(room, rec, repeat) {
     const err = this.recipeError(rec); if (err) return err; if (room.brew) return 'La cuve est occupée';
     const n = this.batch(room), need = this.need(rec, room.level + 1); if (!this.has(need)) return 'Ingrédients insuffisants';
-    this.take(need); room.plan = { rec: { ...rec }, repeat: !!repeat }; room.brew = { rec: { ...rec }, left: 270, total: 270, n }; this.emit('brew', { r: room }); return '';
+    this.take(need); room.plan = { rec: { ...rec }, repeat: !!repeat }; const long = 270 * (this.nearest(rec, k => this.styleOpen(k)).style === 'braise' ? 1.2 : 1); room.brew = { rec: { ...rec }, left: long, total: long, n }; this.emit('brew', { r: room }); return '';
   },
   tickBrew(room, dt, eff) {
     const S = this.S, b = room.brew;
@@ -340,7 +341,7 @@ const Sim = {
   near(list, p) { let b = null, bd = 1e9; for (const o of list) { const x = o.x !== undefined ? o.x : this.mid(o), d = o.f === p.f ? Math.abs(x - p.x) : Math.abs(x + 50) + Math.abs(p.x + 50) + 150 * Math.abs(o.f - p.f); if (d < bd) { bd = d; b = o; } } return b; },
 
   tickStaff(p, dt) {
-    const S = this.S, e = this.eff(p), sp = 33 * (this.knows('cadence') ? 1.12 : 1) * (p.trait === 'rapide' ? 1.25 : 1) * (.9 + .06 * p.skill), J = p.job;
+    const S = this.S, e = this.eff(p), rc = typeof Rencontres !== 'undefined' && Rencontres, vs = rc && (p.role === 'tavernier' || p.role === 'serveur') ? rc.vitesse('vitesse_service') * rc.ardeur(p) : 1, sp = 33 * (this.knows('cadence') ? 1.12 : 1) * (p.trait === 'rapide' ? 1.25 : 1) * (.9 + .06 * p.skill) * vs, J = p.job;
     const walk = (x, f) => { const a = this.go(p, x, f, dt, sp); p.pose = a ? 'idle' : 'walk'; return a; };
     if (p.role === 'tavernier' || p.role === 'serveur') {
       if (!J) {
@@ -355,7 +356,7 @@ const Sim = {
       if (J.k === 'dirt') return this.clean(p, walk, dt, e);
       if (!J.got) {
         const r = this.room(J.room); if (!r) return this.release(p);
-        if (!walk(this.mid(r) + (J.k === 'plat' ? 60 : 0), r.f)) return; p.pose = 'work'; J.t -= dt; if (J.t > 0) return; J.got = true;
+        if (!walk(this.mid(r) + (J.k === 'plat' ? 60 : 0), r.f)) return; p.pose = 'work'; J.t -= dt * vs; if (J.t > 0) return; J.got = true;
         if (J.k === 'plat') S.ready = S.ready.filter(d => d.by !== p.id);
         else for (const id of J.l) { const c = this.patron(id); if (c && c.order) this.draw(c); }
         this.emit(J.k === 'plat' ? 'cook' : 'pour', p); return;
@@ -376,11 +377,11 @@ const Sim = {
     if (!r) return this.wander(p, walk, dt);
     const sx = { brasserie: 130, cuisine: 120, scene: 80 }[r.type];
     if (!walk(r.c * CELL_W + sx, r.f)) return;
-    if (p.role === 'brasseur') { r.active = this.tickBrew(r, dt, e); p.pose = r.active ? 'work' : 'idle'; p.dir = 1; if (r.active) this.addXp(p, dt * .06); }
+    if (p.role === 'brasseur') { r.active = this.tickBrew(r, dt, e * (rc ? rc.vitesse('vitesse_brassage') * rc.brassin(p, r) : 1)); p.pose = r.active ? 'work' : 'idle'; p.dir = 1; if (r.active) this.addXp(p, dt * .06); }
     if (p.role === 'barde') { r.active = S.min >= 660; p.pose = r.active ? 'play' : 'idle'; if (r.active) this.addXp(p, dt * .05); }
     if (p.role === 'cuisinier') {
-      if (!p.cooking) { r.active = false; p.pose = 'idle'; const q = S.kitchenQ.shift(); if (!q) return; const c = this.patron(q.pid); if (!c || c.st !== 'wait') return; const need = DISHES[q.dish].need; if (!this.has(need)) { c.order = null; c.sat -= 8; c.st = 'think'; c.noFood = true; return; } this.take(need); p.cooking = { ...q, left: DISHES[q.dish].time }; }
-      r.active = true; p.pose = 'work'; p.dir = 1; p.cooking.left -= dt * e * (1 + .25 * (r.level - 1));
+      if (!p.cooking) { r.active = false; p.pose = 'idle'; const q = S.kitchenQ.shift(); if (!q) return; const c = this.patron(q.pid); if (!c || c.st !== 'wait') return; const need = DISHES[q.dish].need; if (!this.has(need)) { c.order = null; c.sat -= 8; c.st = 'think'; c.noFood = true; return; } this.take(need); p.cooking = { ...q, left: DISHES[q.dish].time * (q.dish === 'galette' && S.min < 720 ? .8 : 1) }; }
+      r.active = true; p.pose = 'work'; p.dir = 1; p.cooking.left -= dt * e * (1 + .25 * (r.level - 1)) * (rc ? rc.vitesse('vitesse_cuisine') : 1);
       if (p.cooking.left <= 0) { const c = this.patron(p.cooking.pid); if (c && c.order) { c.order.q = clamp(42 + p.skill * 8 + r.level * 6, 0, 100); S.ready.push({ pid: c.id, dish: p.cooking.dish, room: r.id, by: 0 }); } p.cooking = null; this.addXp(p, 2.5); }
     }
   },
@@ -479,13 +480,13 @@ const Sim = {
     c.order.q = b.q; if (--b.pints <= 0) S.barrels.splice(S.barrels.indexOf(b), 1); S.stats.pints++;
   },
   serve(c, by) {
-    const S = this.S, d = this.kind(c), o = c.order, k = o.style || o.dish, base = (STYLES[k] || DISHES[k]).price, cat = o.style ? 'biere' : 'plat', pr = this.price(cat, k, base, S.price[k]), w = this.welcome(cat, k, base);
+    const S = this.S, d = this.kind(c), o = c.order, k = o.style || o.dish, base = (STYLES[k] || DISHES[k]).price, cat = o.style ? 'biere' : 'plat', tarif = this.price(cat, k, base, S.price[k]), pr = k === 'racine' && S.season === 0 ? Math.ceil(tarif * 1.1) : tarif, w = this.welcome(cat, k, base);
     c.sat += (o.q - 45) * .22 + (w ? w.humeur : -(pr / base - 1) * 26 / d.purse) +(o.style && d.likes.includes(k) ? 9 : 0) + (o.dish ? 6 : 0) + (this.relic('corne') && o.style ? 3 : 0) + (S.decor.includes('chopes') && o.style ? 4 : 0) - (c.pat < .4 ? 10 : 0);
     // ce qui a manqué à ce client, en points de contentement (pour le bilan du soir)
     const why = c.why || (c.why = {}), note = (k, v) => { if (v > 0) why[k] = Math.max(why[k] || 0, v); };
     note('qualite', (72 - o.q) * .22); if (o.style && !d.likes.includes(k)) note('gout', 9); if (c.pat < .4) note('attente', 10); note('prix', w ? -w.humeur : (pr / base - 1) * 26 / d.purse);
     c.sat = clamp(c.sat, 0, 100); let tip = c.sat > 72 && Math.random() < (this.knows('sourire') ? .7 : .35) ? Math.ceil(pr * .2) : 0;
-    if (c.kind === 'gourmet' && o.style && o.q >= 75) tip += pr; this.earn(pr, o.style ? 'bière' : 'cuisine'); if (tip) this.earn(tip, 'pourboires'); c.spent += pr + tip; this.emit('serve', c); this.emit('coin', { x: c.x, f: c.f, n: pr + tip });
+    if (c.kind === 'gourmet' && o.style && o.q >= 75) tip += pr; this.earn(pr, o.style ? 'bière' : 'cuisine'); if (tip) this.earn(tip, 'pourboires'); c.spent += pr + tip; if (typeof Rencontres !== 'undefined') Rencontres.servi(by); this.emit('serve', c); this.emit('coin', { x: c.x, f: c.f, n: pr + tip });
     if (o.style) { c.drinks++; c.held = 'drink'; c.style = k; } else { S.stats.dishes++; c.held = 'eat'; }
     c.t = (o.style ? 20 : 26) + Math.random() * 14; c.order = null; c.st = 'consume'; c.pat = 1; this.served(c);
   },
@@ -575,7 +576,7 @@ const Sim = {
     this.earn(ch.coins, 'divers'); this.addRenown(8, true); S.fav[ch.fav] = clamp(S.fav[ch.fav] + 10, 0, 100); S.chapter++; if (S.chapter === 1) S.bieres0 = S.known.length; this.gainSavoir(2); S.queue.push({ type: 'chapter', n: S.chapter, coins: ch.coins, fav: ch.fav }); if (S.chapter === VOIE_CH && !S.voie) S.queue.push({ type: 'voie' }); if (S.chapter === 1 && !S.candidates.some(p => p.role === 'cuisinier')) S.candidates.push(this.mkStaff('cuisinier', 1));
     if (S.chapter === FEATURES.contrats) { while (S.contest.day <= S.day) S.contest.day += 7; this.rollOffers(true); } this.emit('chapter');
   },
-  taxDue() { const S = this.S; let t = S.week * .11 + S.rooms.reduce((a, r) => a + 7 * r.level, 0);t *= LEVELS[S.diff].tax; if (this.friend('vermeille')) t *= .85; if (this.perk('couronne')) t *= .75; for (const r of this.ofType('bureau')) t *= 1 - .1 * r.level; return Math.round(Math.max(10, t)); },
+  taxDue() { const S = this.S; let t = S.week * .11 + S.rooms.reduce((a, r) => a + 7 * r.level, 0);t *= LEVELS[S.diff].tax; if (this.friend('vermeille')) t *= .85; if (this.perk('couronne')) t *= .75; for (const r of this.ofType('bureau')) t *= 1 - .1 * r.level; if (typeof Rencontres !== 'undefined') t *= 1 - Rencontres.remise() / 100; return Math.round(Math.max(10, t)); },
   upkeep() { const n = this.S.rooms.reduce((a, r) => a + r.level, 0); return 2 * n + Math.round(n * n / 12); }, // une grande maison coûte cher à tenir
   wages() { return this.S.staff.reduce((a, p) => a + p.wage, 0); },
   endDay() {
@@ -664,7 +665,7 @@ const Sim = {
     if (fx.crowd) { S.crowd *= fx.crowd; got.push(['people', fx.crowd > 1 ? 'Affluence' : 'Peu de monde']); }
     if (fx.brawl) { const p = S.patrons.find(c => c.seat && ['wait', 'consume'].includes(c.st)); if (p) this.brawl(p); }
     if (fx.discover && !S.known.includes(fx.discover)) { this.discover(fx.discover, STYLES[fx.discover].ref); got.push(['book', STYLES[fx.discover].name]); }
-    if (fx.hint) { const l = Object.keys(STYLES).filter(k => !S.known.includes(k) && !S.hints.includes(k) && this.styleOpen(k)); if (l.length) { S.hints.push(l[0]); got.push(['book', 'Indice : ' + STYLES[l[0]].name]); } }
+    if (fx.hint) { const l = Object.keys(STYLES).filter(k => !STYLES[k].cadeau && !S.known.includes(k) && !S.hints.includes(k) && this.styleOpen(k)); if (l.length) { S.hints.push(l[0]); got.push(['book', 'Indice : ' + STYLES[l[0]].name]); } }
     for (const k in fx.price || {}) { S.priceMods.push({ k, mult: fx.price[k], days: 3 }); got.push([k, fx.price[k] > 1 ? 'plus cher' : 'moins cher']); }
     if (fx.xp) for (const p of this.crew()) this.addXp(p, fx.xp);
     return got;

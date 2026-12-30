@@ -37,3 +37,12 @@ body:has(#panel:not([hidden])) #goals{display:none!important}
 #fiche .x{align-self:start;width:34px;height:34px;border-radius:9px;font-size:1.1rem;font-weight:800}
 #fiche p{margin:0;font-size:1.02rem}#fiche .row{gap:6px}#fiche .row>.btn{min-height:40px;padding:5px 10px;font-size:.95rem}
 @media (orientation:landscape) and (max-height:500px){#fiche{bottom:calc(5px + var(--sb));left:calc(50% + var(--dw)/2);max-height:calc(100dvh - var(--th,44px) - 10px);width:min(25rem,calc(100vw - var(--dw) - 20px))}#fiche .row>.btn{font-size:.85rem;padding:4px 3px;min-width:0}}
+
+/* rencontres : la scène en bandeau, puis le dialogue et les quatre réponses */
+.sheet.renc{width:min(40rem,100%);gap:10px}
+.renc .rv{display:block;width:100%;height:auto;aspect-ratio:12/5;border:3px solid var(--wood);border-radius:12px}
+.renc .rt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.sheet.renc h2{font-size:1.75rem;margin:0}.renc .rt small{font-weight:800;color:var(--ink2)}
+.renc .opts>button{text-align:left;font-weight:700}
+.effets{margin-top:6px;font-weight:800;color:var(--lapis,#2f4a7c)}
+@media (orientation:landscape) and (max-height:500px){.sheet.renc{width:min(48rem,100%);grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-content:start;column-gap:14px}.renc>.rv{grid-column:1;grid-row:1/span 6;position:sticky;top:0;aspect-ratio:1/1;object-fit:cover;object-position:97% 50%}.renc>:not(.rv){grid-column:2}.sheet.renc h2{font-size:1.4rem}.sheet.renc p{font-size:1rem;line-height:1.3}.sheet.renc .opts{gap:6px}.sheet.renc .opts>button{min-height:40px;padding:5px 10px}}

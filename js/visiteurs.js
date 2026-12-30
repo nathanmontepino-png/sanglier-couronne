@@ -1,4 +1,4 @@
-// Voyageurs de légende : seize figures originales (plusieurs en clin d’œil parodique à des héros connus), annoncées sur la route, avec une réplique, un effet ou une petite quête.
+// Voyageurs de légende : treize figures originales (plusieurs en clin d’œil parodique à des héros connus), annoncées sur la route, avec une réplique, un effet ou une petite quête.
 // État persistant : Sim.S.visiteurs (JSON pur). Branchements : Visiteurs.base / load / nouveauJour / tick (voir CONTRAT-v9).
 const Visiteurs = (() => {
   const GRAINE = 5; // même visage à chaque passage
@@ -143,10 +143,12 @@ const Visiteurs = (() => {
       depart(S, p) { if (bien(p)) { don({ renown: 4 }); dire('Gérard de Rive inscrit votre maison sur sa liste des lieux « sans monstre notable ».'); } }
     }
   };
-  const ORDRE = ['v_petit', 'v_mage', 'v_beau', 'v_forge', 'v_apprenti', 'v_errant', 'v_perce', 'v_rodeur', 'v_dragees', 'v_moine', 'v_elfe', 'v_gerard', 'v_traque', 'v_tyrelire', 'v_veilleur', 'v_exil'];
+  // Gérard de Rive, Dame Nérisse et Messire Tyrelire ne passent plus : les rencontres (cahier V3) ont leurs propres versions.
+  // Leur fiche reste pour les parties où l'un d'eux est attablé.
+  const ORDRE = ['v_petit', 'v_mage', 'v_beau', 'v_forge', 'v_apprenti', 'v_errant', 'v_perce', 'v_rodeur', 'v_moine', 'v_elfe', 'v_traque', 'v_veilleur', 'v_exil'];
 
   // types de clients (jamais tirés au hasard) et fenêtres d'arrivée
-  for (const k of ORDRE) {
+  for (const k of Object.keys(GENS)) {
     const g = GENS[k];
     PATRONS[k] = { name: /^(Tapefort|Delarc|Tranchegoule|Œil)/.test(g.titre) ? g.nom + ' ' + g.titre : g.nom, renown: 1e9, weight: 0, purse: g.purse, likes: g.likes, food: g.food, bed: g.bed, fame: g.fame, legende: true };
     if (typeof GAME_EVENTS !== 'undefined') GAME_EVENTS.push({

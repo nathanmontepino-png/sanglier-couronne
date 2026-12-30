@@ -183,6 +183,7 @@ const Game = {
     if (!out) { for (const r of S.rooms) Chantier.salle(c, r, () => ArtWorld.roomFront(c, r.type, r.level, r.c * CELL_W, -(r.f + 1) * CELL_H, env, st(r)));
       if (ArtWorld.stairsFront && S.rooms.length) ArtWorld.stairsFront(c, lo, top, env);
       for (const b of S.brawls) ArtPeople.draw(c, b.x, -b.f * CELL_H - SLAB, { kind: 'paysan', seed: b.id }, 'fight', this.t, 1); }
+    if (!out && typeof ArtRencontres !== 'undefined') ArtRencontres.decor(c, this.t);
     Chantier.draw(c, env, this.t, st, out);
     if (shown(Fx.cat)) Fx.drawCat(c, this.t); if (ArtWorld.light) ArtWorld.light(c, out ? [] : S.rooms.filter(r => !Chantier.busy(r)).map(r => ({ type: r.type, level: r.level, x: r.c * CELL_W, y: -(r.f + 1) * CELL_H, w: ROOMS[r.type].w * CELL_W, h: CELL_H, active: !!r.active })), env); Fx.draw(c); if (!out) Vie.draw(c, env, this.dt);
     if (!this.demo && !out) {

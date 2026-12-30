@@ -41,11 +41,14 @@ const STYLES = {
   mai:      { name: 'Fleur de mai', price: 10, color: '#f0c9a0', ref: { ble: 3, gruit: 3, miel: 1 }, hint: 'Du blé, autant de gruit, et une seule abeille de bonne volonté.' },
   fumee:    { name: 'Fumée du forgeron', price: 11, color: '#4a2a1a', ref: { seigle: 3, orge: 2, tourbe: 3 }, hint: 'Seigle et tourbe à parts égales, un peu moins d’orge. Tousser est normal.' },
   dragon:   { name: 'Sang de dragon', price: 17, color: '#c01f1f', ref: { orge: 4, epices: 3, baies: 2, tourbe: 1 }, hint: 'De l’orge, presque autant d’épices, des baies pour la couleur et un soupçon de tourbe pour la fumée.' },
+  racine:   { name: 'La Double Racine', price: 5, color: '#b9a23c', cadeau: 'racine', ref: { orge: 4, gruit: 2 }, hint: 'La cervoise du village, avec deux fois plus de gruit. Plus chère au printemps.' },
+  braise:   { name: 'La Gueule de Braise', price: 7, color: '#8a3212', cadeau: 'braise', ref: { orge: 4, gruit: 1, tourbe: 2 }, hint: 'La cervoise, fumée à la tourbe. Longue à brasser.' },
   imperiale:{ name: 'Noire impériale', price: 22, color: '#1c0e14', ref: { orge: 4, avoine: 3, houblon: 3, miel: 2 }, hint: 'Quatre d’orge, avoine et houblon à égalité, puis deux de miel pour adoucir l’ambassadeur.' }
 };
 const START_STYLES = ['petite', 'cervoise'];
 
 const DISHES = {
+  galette: { name: 'Galette du lendemain', price: 5, cadeau: 'galette', need: { legumes: 1 }, time: 10, renown: 0 },
   soupe:   { name: 'Soupe aux légumes', price: 5, need: { legumes: 1 }, time: 10, renown: 0 },
   tartine: { name: 'Pain et fromage', price: 7, need: { ble: 1, fromage: 1 }, time: 8, renown: 0 },
   ragout:  { name: 'Ragoût de mouton', price: 12, need: { viande: 1, legumes: 1 }, time: 16, renown: 60 },
@@ -148,7 +151,7 @@ function unlocksAt(n) {
 }
 
 // Bières découvertes depuis le début du chapitre 2 (S.bieres0 : ce qu'on connaissait en y entrant). S'il n'en reste aucune à trouver, c'est acquis.
-const nouvellesBieres = S => Object.keys(STYLES).some(k => !S.known.includes(k) && (STYLES[k].ch || 0) <= S.chapter) ? S.known.length - (S.bieres0 ?? 2) : 2;
+const nouvellesBieres = S => Object.keys(STYLES).some(k => !STYLES[k].cadeau && !S.known.includes(k) && (STYLES[k].ch || 0) <= S.chapter) ? S.known.length - (S.bieres0 ?? 2) : 2;
 // Objectifs : [texte, valeur courante, cible]
 const CHAPTERS = [
   { title: 'Une enseigne au bord du chemin', text: 'Votre grand-tante vous lègue un lopin de terre au bord du chemin, et de quoi acheter les premières poutres. Bâtissez votre taverne, faites couler la bière et remplissez les tabourets.',
