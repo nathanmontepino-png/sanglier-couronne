@@ -74,7 +74,7 @@ const Vie = {
 
   /* ---------- portraits qui parlent ---------- */
   speak() {
-    clearInterval(this.type); const m = $('modal'), pt = m.querySelector('.pt.who'), p = m.querySelector('.sheet>p'); if (!pt || !p || p.children.length || this.calm) return;
+    clearInterval(this.type); const m = $('modal'), pt = m.querySelector('.pt.who'), p = m.querySelector('.sheet>p'); if (!pt || !p || p.children.length || this.calm || m.querySelector('.sheet.calme')) return;
     const text = p.textContent, rate = (pt.dataset.f === '1' ? 1.4 : .9) + (Math.random() - .5) * .12; p.innerHTML = '<span></span><span class="hush"></span>'; const [a, b] = p.children; b.textContent = text; let i = 0, n = 0; pt.classList.add('talk');
     const end = () => { clearInterval(this.type); a.textContent = text; b.textContent = ''; pt.classList.remove('talk'); };
     this.type = setInterval(() => { if (!p.isConnected) return clearInterval(this.type); i += 2; n++; a.textContent = text.slice(0, i); b.textContent = text.slice(i); if (n % 4 === 1 && /\p{L}/u.test(text[i] || '')) Sound.play('parle', { rate }); if (i >= text.length) end(); }, 34);

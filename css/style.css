@@ -186,6 +186,8 @@ svg.ch{width:100%;height:120px;border:1px solid var(--line);border-radius:var(--
 #modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:14px;overflow:auto;background:rgba(20,11,5,.62)}
 .sheet{position:relative;width:min(38rem,100%);max-height:calc(100dvh - 28px);overflow:auto;display:grid;grid-auto-rows:max-content;gap:14px;padding:20px 22px;animation:pop .22s;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 @keyframes pop{from{transform:scale(.95);opacity:0}}
+/* fenêtre redessinée sur place : rien ne doit « se refermer et se rouvrir » */
+.sheet.stay{animation:none}.sheet.calme>p,.sheet.calme .opts>button,.sheet.calme .got>span{animation:none!important}
 .sheet h2{font-size:2.3rem;color:var(--red2)}
 .sheet .hd{display:flex;gap:16px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .pt{flex:none;padding:3px;border:2px solid var(--gold);border-radius:var(--r);background:radial-gradient(circle at 40% 30%,#34507f,var(--lapis) 70%);box-shadow:0 0 0 1px var(--ink),0 3px 8px rgba(30,14,4,.3)}

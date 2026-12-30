@@ -256,7 +256,16 @@ const UI = {
   },
 
   /* ---------- fenêtres ---------- */
-  modal(h, cls) { const m = $('modal'); m.className = cls || ''; m.innerHTML = h; m.hidden = false; const b = m.querySelector('button:not([disabled])'); if (b) b.focus({ preventScroll: true }); },
+  // Le fondu d'ouverture ne joue que si rien n'était affiché : sinon la fenêtre semblait se fermer et se rouvrir.
+  // La même fenêtre redessinée (on a coché une option) garde en plus sa position et ne réanime rien.
+  modal(h, cls) {
+    const m = $('modal'), was = !m.hidden, old = was && m.querySelector('.sheet'), name = old && old.getAttribute('aria-label'), sc = old ? old.scrollTop : 0, p0 = old && old.querySelector(':scope>p'), texte = p0 && p0.textContent, f = old && document.activeElement && document.activeElement.dataset.a;
+    m.className = cls || ''; m.innerHTML = h; m.hidden = false;
+    const s = m.querySelector('.sheet'), meme = !!name && !!s && s.getAttribute('aria-label') === name;
+    if (s && was) s.classList.add('stay');
+    if (meme) { const p = s.querySelector(':scope>p'); if ((p && p.textContent) === texte) s.classList.add('calme'); s.scrollTop = sc; }
+    const b = (meme && f && m.querySelector(`[data-a="${CSS.escape(f)}"]:not([disabled])`)) || m.querySelector('button:not([disabled])'); if (b) b.focus({ preventScroll: true });
+  },
   closeModal() { $('modal').hidden = true; $('modal').innerHTML = ''; this.cur = null; },
   sheet(title, body, look, icon) { return `<div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="hd">${look ? `<div class="pt who" data-f="${ArtPeople.isFemale(look) ? 1 : 0}">${this.face(look.kind, look.seed, 88)}</div>` : icon ? `<div class="pt">${this.ico(icon, 72)}</div>` : ''}<h2>${title}</h2></div>${body}</div>`; },
   next() {
