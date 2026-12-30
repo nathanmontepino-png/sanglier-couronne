@@ -30,7 +30,7 @@ const TUTO = [
   { t: 'À toi de jouer', x: 'Voilà de quoi tenir tes premiers jours. Ne le bois pas. Et caresse le chat de temps en temps, il aime ça.', pause: 1, end: 1 }
 ];
 // Ce qui dépense, détruit ou détourne est suspendu le temps de la leçon
-const TUTO_LOCKED = ['decor', 'work', 'up', 'demolish', 'move', 'morphing', 'morph', 'undo', 'fbuy', 'fire', 'borrow', 'bulk', 'fete', 'dice', 'send', 'rumor', 'accept', 'enter', 'learn', 'raise', 'train', 'feast', 'treat', 'buy', 'buymiss', 'taste', 'auto', 'tap', 'dish', 'price', 'mix', 'recipe', 'gold', 'troupe', 'res', 'prix', 'rumeurs', 'ext', 'restart'];
+const TUTO_LOCKED = ['decor', 'work', 'up', 'demolish', 'move', 'morphing', 'morph', 'undo', 'fbuy', 'fstyle', 'fire', 'borrow', 'bulk', 'fete', 'dice', 'send', 'rumor', 'accept', 'enter', 'learn', 'raise', 'train', 'feast', 'treat', 'buy', 'buymiss', 'taste', 'auto', 'tap', 'dish', 'price', 'mix', 'recipe', 'gold', 'troupe', 'res', 'prix', 'rumeurs', 'ext', 'restart'];
 const Tuto = {
   cur: -1, mess: 0, el: '', aid: 0, guest: 0,
   get on() { return UI.playing && !Game.founding && Sim.S && Sim.S.tuto >= 0 && $('modal').hidden; },

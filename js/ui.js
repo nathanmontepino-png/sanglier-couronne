@@ -96,7 +96,7 @@ const UI = {
   has(k) { const S = Sim.S, d = DOCK.find(d => d.k === k); return !!d && (!d.mod || !!d.mod()) && (!S.dock || S.dock.includes(k)); },
   hasPage(id) { const p = PAGES[id]; return !!p && this.has(p.u) && (!p.show || !!p.show()); },
   pagesOf(c) { return NAV.find(n => n.k === c).pages.filter(id => this.hasPage(id)); },
-  subOf(t) { return this.sub[t] || { build: 'rooms', brew: 'vat', staff: 'crew', market: 'grain', menu: 'ale', deals: Sim.S.contracts.length ? 'now' : 'board', guests: 'hosts', books: 'money' }[t] || ''; },
+  subOf(t) { return this.sub[t] || { build: 'rooms', brew: 'vat', staff: 'crew', market: 'grain', menu: 'ale', ext: 'deco', deals: Sim.S.contracts.length ? 'now' : 'board', guests: 'hosts', books: 'money' }[t] || ''; },
   curPage() { const t = this.tab; if (!t || t === 'room') return ''; const s = this.subOf(t); return Object.keys(PAGES).find(id => { const p = PAGES[id]; return p.tab === t && (!p.sub || (t === 'deals' ? (id === 'contest') === (s === 'contest') : p.sub === s)); }) || ''; },
   openPage(id) {
     const p = PAGES[id]; if (!p) return;
@@ -166,7 +166,7 @@ const UI = {
       title = NAV.find(n => n.k === p.c).n; const l = this.pagesOf(p.c); if (!l.includes(id)) l.push(id);
       tabs = `<nav class="tabs" role="tablist">${l.map(k => { const q = PAGES[k], n = this.seals && this.seals[k]; return `<button role="tab" aria-selected="${k === id}" class="${k === id ? 'on' : ''} ${this.neuf[q.u] && k !== id ? 'neuf' : ''}" data-a="page:${k}">${this.ico(q.i, 28)}<span>${q.n}</span>${n ? `<span class="seal">${n}</span>` : ''}</button>`; }).join('')}</nav>`;
       lead = `<p class="lead">${p.h}</p>`;
-      const SEG = { brew: [['vat', 'La cuve'], ['find', 'À découvrir']], staff: [['crew', 'Mon équipe'], ['hire', 'Embaucher', Sim.S.candidates.length]], market: [['grain', 'Grains'], ['arome', 'Arômes'], ['cuisine', 'Cuisine']], menu: [['ale', 'Bières'], ['food', 'Plats'], ['fete', 'Soirées']], deals: id === 'deals' ? [['now', 'En cours', Sim.S.contracts.length], ['board', 'Au tableau', Sim.S.offers.length], ['ties', 'Relations']] : null }[this.tab];
+      const SEG = { ext: [['deco', 'Embellir'], ['style', 'Couleurs et matériaux']], brew: [['vat', 'La cuve'], ['find', 'À découvrir']], staff: [['crew', 'Mon équipe'], ['hire', 'Embaucher', Sim.S.candidates.length]], market: [['grain', 'Grains'], ['arome', 'Arômes'], ['cuisine', 'Cuisine']], menu: [['ale', 'Bières'], ['food', 'Plats'], ['fete', 'Soirées']], deals: id === 'deals' ? [['now', 'En cours', Sim.S.contracts.length], ['board', 'Au tableau', Sim.S.offers.length], ['ties', 'Relations']] : null }[this.tab];
       sub = this.subOf(this.tab); if (SEG) seg = this.tabs(this.tab, SEG, sub);
       body = this['p_' + this.tab](sub);
     }
@@ -174,7 +174,7 @@ const UI = {
     if (this.html.panel === html) return; const key = this.tab + sub, old = $('pb'), sc = old && this.last === key ? old.scrollTop : 0, f = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.a;
     this.html.panel = html; this.last = key; $('panel').dataset.t = this.tab; $('panel').innerHTML = html; $('pb').scrollTop = sc; if (f) { const e = $('panel').querySelector(`[data-a="${CSS.escape(f)}"]`); if (e) e.focus({ preventScroll: true }); }
   },
-  p_ext() { return Exterieur.cartes(); },
+  p_ext(t) { return t === 'style' ? Exterieur.styles() : Exterieur.cartes(); },
   p_build(t) {
     if (t === 'works') return Works.cards();
     const S = Sim.S, want = S.tuto >= 0 && Tuto.step.build; return t === 'rooms' ? (Voies.attend(S) ? `<button class="card new" data-a="voies">${this.ico('star', 44)}<span><span class="t">Choisir ma spécialité</span><br><span class="d">Auberge, brasserie ou repaire de joueurs.</span></span></button>` : '') + Object.entries(ROOMS).filter(([, r]) => !r.voie || r.voie === S.voie).sort((a, b) => (b[0] === want) - (a[0] === want) || a[1].ch - b[1].ch || a[1].renown - b[1].renown).map(([k, r]) => { const lock = Sim.lock(r), later = want && k !== want, c = Sim.buildCost(k), n = countRooms(S, k); return `<button class="card ${lock || later || S.coins < c ? 'off' : ''}" data-a="place:${k}">${this.ico(k, 44)}<span><span class="t">${r.name}${n ? ` (${n})` : ''}</span><br><span class="d">${lock ? lock :r.desc}</span></span>${lock ? this.ico('lock', 26) : this.cost(c)}</button>`; }).join('') :
@@ -307,6 +307,7 @@ const ACT = {
   speed: v => { UI.speed = +v; UI.build = null; UI.moving = 0; }, menu: () => UI.gameMenu(), installer: () => Appli.installer(), plein: () => Appli.basculer(), goals: () => { UI.goalsOpen = !UI.goalsOpen; }, tab: t => UI.open(t), cat: c => UI.openCat(c), page: id => { const S = Sim.S, d = DOCK.find(d => d.k === (S.explain || [])[0]); UI.openPage(id); if (d && d.page === id && S.tuto < 0) ACT.vu(); }, close: () => UI.close(), cancel: () => { UI.build = null; UI.moving = 0; },
   res: () => UI.openPage('res'), prix: () => UI.openPage('prix'), rumeurs: () => UI.openPage('rumeurs'), ext: () => UI.openPage('facade'),
   fbuy: k => Exterieur.acheter(k),
+  fstyle: (cat, v) => UI.res(Exterieur.choisir(cat, v)),
   facade: () => { UI.close(); UI.build = null; UI.moving = 0; Exterieur.basculer(); Game.fit(); },
   // passer le tuto, avec confirmation
   passer: ok => {
@@ -324,7 +325,7 @@ const ACT = {
   undo: () => UI.res(Sim.undo(), 'Chantier annulé', 'sweep'), morphing: () => { UI.morph = !UI.morph; const p = $('pb'); if (p) p.scrollTop = 0; },
   morph: (id, k) => { const r = Sim.room(+id); if (UI.res(Sim.morph(r, k), 'Salle transformée en ' + ROOMS[k].name)) { UI.morph = false; UI.html.panel = ''; } },
   place: k => { const S = Sim.S; if (Sim.lock(ROOMS[k])) return UI.res(Sim.lock(ROOMS[k])); if (S.coins < Sim.buildCost(k)) return UI.res('Pas assez de deniers'); if (!Sim.spots(k).length) return UI.res('Aucun emplacement possible pour cette salle'); UI.close(); UI.indoors(); UI.moving = 0; UI.build = k; Game.fit(); },
-  work: k => UI.res(Works.buy(k), WORKS[k].name + ' : achevé', 'build'), decor: k => UI.res(Sim.buyDecor(k), DECOR[k].name + ' : installé', 'build'),
+  work: k => { if (UI.res(Works.buy(k), WORKS[k].name + ' : le chantier commence', 'build')) UI.close(); }, decor: k => UI.res(Sim.buyDecor(k), DECOR[k].name + ' : installé', 'build'),
   up: id => { const r = Sim.room(+id); UI.res(Sim.upgrade(r), `${ROOMS[r.type].name} : niveau supérieur`); },
   demolish: id => { if (UI.sure !== +id) { UI.sure = +id; return; } UI.sure = 0; if (UI.res(Sim.demolish(Sim.room(+id)), 'Salle démolie')) UI.close(); },
   bulk: k => UI.res(Sim.sellBulk(k), '', 'coin'), gobrew: id => { UI.brewery = +id; UI.sub.brew = 'vat'; UI.tab = ''; UI.open('brew'); }, brewery: id => { UI.brewery = +id; const r = Sim.room(+id); if (r.plan) { UI.mix = { ...r.plan.rec }; UI.repeat = r.plan.repeat; UI.mixStyle = Sim.nearest(UI.mix).style; } },

@@ -7,3 +7,20 @@
 .xc.own{background:#eaecc6;border-color:var(--ok)}
 .xp{display:grid;justify-items:end;gap:1px;text-align:right}
 .xp small{font-size:.8rem;font-weight:800;color:var(--ok);white-space:nowrap}
+
+/* couleurs et matériaux : une rangée d’échantillons par élément */
+.xt{margin:10px 0 4px;font-size:1.08rem;color:var(--red2)}
+.xg{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6rem,1fr));gap:6px}
+.xo{display:grid;justify-items:center;align-content:start;gap:3px;padding:6px 3px;border:1px solid var(--line2);border-radius:10px;background:var(--card);font-weight:800;font-size:.82rem;line-height:1.1;text-align:center}
+.xo.on{border-color:var(--ok);background:#eaecc6;box-shadow:inset 0 0 0 1px var(--ok)}.xo.off{opacity:.55}
+.xo small{font-size:.72rem;font-weight:800}.xo .oui{color:var(--ok)}.xo .cost{font-size:.8rem}
+.xi{display:block;width:100%;max-width:3.6rem;height:30px;border:2px solid #2a1a16;border-radius:7px;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -5px 8px rgba(30,10,20,.28)}
+.x-mur-brique{background-image:repeating-linear-gradient(0deg,transparent 0 6px,#e0cdb0 6px 7.5px),repeating-linear-gradient(90deg,transparent 0 11px,rgba(224,205,176,.7) 11px 12.5px)}
+.x-mur-pierre,.x-mur-gres,.x-mur-blanche{background-image:repeating-linear-gradient(0deg,transparent 0 8px,rgba(42,20,18,.4) 8px 9.5px),repeating-linear-gradient(90deg,transparent 0 15px,rgba(42,20,18,.3) 15px 16.5px)}
+.x-mur-rondins{background-image:repeating-linear-gradient(0deg,#3d2616 0 2px,transparent 2px 9px)}
+.x-toit-tuile,.x-toit-ardoise,.x-toit-bardeau,.x-tour-bleu,.x-tour-rouge,.x-tour-vert,.x-tour-violet,.x-tour-or{background-image:repeating-linear-gradient(0deg,transparent 0 7px,rgba(30,8,24,.45) 7px 8.5px),repeating-linear-gradient(90deg,transparent 0 8px,rgba(30,8,24,.28) 8px 9.5px)}
+.x-toit-chaume{background-image:repeating-linear-gradient(80deg,#e2c06a 0 2px,transparent 2px 5px)}
+.x-toit-verni{background-image:repeating-linear-gradient(45deg,#e8b23a 0 6px,transparent 6px 12px,#9a2f24 12px 18px,transparent 18px 24px)}
+.x-porte-noire{background-image:radial-gradient(#e8b23a 1.6px,transparent 2px);background-size:10px 10px}
+.x-fanions-bigarre{background-image:linear-gradient(90deg,#b32d18 0 25%,#e8b23a 25% 50%,#2f6ac0 50% 75%,#3f9a5a 75%)}
+.x-fanions-fleurs{background-image:radial-gradient(#f7e6ee 2.4px,transparent 3px);background-size:11px 11px}

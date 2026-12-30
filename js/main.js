@@ -100,6 +100,10 @@ const Game = {
     o = S.dirt.find(d => hit(d, 18 * near, 2)); if (o) return { k: 'dirt', o }; o = Fx.cat; if (hit(o, 14 * near, 10)) return { k: 'cat', o };
     const f = Math.floor(-w.y / CELL_H), c = Math.floor(w.x / CELL_W), r = !out && Sim.cell(f, c); return r ? { k: 'room', o: r } : null;
   },
+  personne(w) { // le client ou l'employé sous le doigt
+    const S = Sim.S, out = this.outside(), marge = Math.max(15, 17 / this.cam.z), ecart = p => Math.abs(p.x - w.x), hit = p => p.st !== 'bed' && (!out || p.x < -TOWER_W) && ecart(p) < marge && Math.abs(-p.f * CELL_H - 44 - w.y) < 36;
+    return [...S.patrons, ...S.staff].filter(hit).sort((a, b) => ecart(a) - ecart(b))[0] || null;
+  },
   tap(x, y) {
     const S = Sim.S, w = this.toWorld(x, y);
     if (UI.build) { const mv = UI.moving && Sim.room(UI.moving), f = Math.floor(-w.y / CELL_H), c = Math.floor(w.x / CELL_W), wd = ROOMS[UI.build].w;
@@ -107,16 +111,20 @@ const Game = {
       const off = o => Math.abs((o.c + wd / 2) * CELL_W - w.x), h = swap ? o : this.sites().filter(o => o.f === f && c >= o.c && c < o.c + wd).sort((a, b) => off(a) - off(b))[0]; // l’emplacement le mieux centré sous le doigt
       const e = h ? mv ? Sim.move(mv, h.f, h.c) : Sim.build(UI.build, h.f, h.c) : Sim.canBuild(UI.build, f, c) || 'Choisissez un emplacement doré'; if (UI.res(e, ROOMS[UI.build].name + (mv ? swap ? ' : places échangées' : ' : déplacement terminé' : ' : construction terminée'))) { UI.build = null; UI.moving = 0; this.fit(); } UI.draw(true); return;
     }
-    const p = this.pickAt(w); if (!p) { UI.close(); UI.draw(true); return; }
+    if (Chantier.hater(w)) { Gens.fermer(); return; } // toucher le chantier : les ouvriers pressent le pas
+    const p = this.pickAt(w), g = this.personne(w);
+    // une bagarre, un voleur, une flaque ou le chat passent avant ; sinon on parle à la personne touchée
+    if (g && (!p || p.k === 'room')) { Gens.ouvrir(g); return; }
+    Gens.fermer(); if (!p) { UI.close(); UI.draw(true); return; }
     if (p.k === 'brawl') { Sound.play('brawl'); if (++p.o.clicks >= 3) { Sim.endBrawl(p.o, true); UI.toast('Bagarre calmée'); } } else if (p.k === 'thief') Sim.catchThief(p.o);
     else if (p.k === 'cat') { if (!p.o.purr) { S.stats.cat++; for (const q of Sim.crew()) q.moral = clamp(q.moral + .5, 0, 100); } p.o.purr = 3; p.o.wait = Math.max(p.o.wait, 4); Sound.play('cat'); Fx.hearts(p.o.x, -p.o.f * CELL_H - 44); } else if (p.k === 'dirt') { Fx.dust(p.o.x - 14, -p.o.f * CELL_H - SLAB, 28); S.dirt = S.dirt.filter(d => d !== p.o); Sound.play('sweep'); } else { UI.tab = ''; UI.sel = p.o.id; UI.sure = 0; UI.open('room'); if (p.o.type === 'brasserie') UI.brewery = p.o.id; }
   },
 
   /* ---------- fiche au survol (souris) ---------- */
   hoverCard(w) {
-    const el = $('tip'), S = Sim.S, on = this.mouse.type === 'mouse' && this.mouse.over && $('modal').hidden && !UI.build, hit = p => p.st !== 'bed' && Math.abs(p.x - w.x) < 15 && Math.abs(-p.f * CELL_H - 44 - w.y) < 34; const p = on && (S.staff.find(hit) || S.patrons.find(hit)); if (!p) { el.hidden = true; return; }
+    const el = $('tip'), S = Sim.S, on = this.mouse.type === 'mouse' && this.mouse.over && $('modal').hidden && !UI.build, hit = p => p.st !== 'bed' && Math.abs(p.x - w.x) < 15 && Math.abs(-p.f * CELL_H - 44 - w.y) < 34; const p = on && (S.staff.find(hit) || S.patrons.find(hit)); if (!p || Gens.ouverte) { el.hidden = true; return; }
     let h; if (p.role) h = `<b>${esc(p.name)}</b>${ROLES[p.role].name}, talent ${p.skill}/5${p.wage ? `, moral ${Math.round(p.moral)}` : ''}`;
-    else { const d = Sim.kind(p), l = d.likes.map(k => S.known.includes(k) || k === 'royale' ? STYLES[k].name : 'une bière inconnue'); h = `<b>${d.name}</b>${p.kind === 'voleur' ? 'Regarde beaucoup votre caisse' : p.st === 'wait' && p.order ? `Attend : ${(STYLES[p.order.style] || DISHES[p.order.dish]).name}` : p.st === 'consume' ? 'Savoure' : p.st === 'leave' ? 'S’en va' : p.st === 'in' && !p.seat ? 'Attend une place' : 'Arrive'}${p.kind === 'voleur' ? '' : `<br>Contentement ${Math.round(p.sat)} %<br>Aime ${[...new Set(l)].join(', ')}`}`; }
+    else { const d = Sim.kind(p), qui = Gens.nom(p), l = d.likes.map(k => S.known.includes(k) || k === 'royale' ? STYLES[k].name : 'une bière inconnue'); h = `<b>${esc(qui)}</b>${qui === d.name ? '' : d.name + '<br>'}${p.kind === 'voleur' ? 'Regarde beaucoup votre caisse' : p.st === 'wait' && p.order ? `Attend : ${(STYLES[p.order.style] || DISHES[p.order.dish]).name}` : p.st === 'consume' ? 'Savoure' : p.st === 'leave' ? 'S’en va' : p.st === 'in' && !p.seat ? 'Attend une place' : 'Arrive'}${p.kind === 'voleur' ? '' : `<br>Contentement ${Math.round(p.sat)} %<br>Aime ${[...new Set(l)].join(', ')}`}`; }
     if (this.tipH !== h) { this.tipH = h; el.innerHTML = h; } el.hidden = false; el.style.left = Math.min(this.W - el.offsetWidth - 8, this.mouse.x + 16) + 'px'; el.style.top = Math.max(70, this.mouse.y - el.offsetHeight - 14) + 'px';
   },
 
@@ -124,7 +132,7 @@ const Game = {
   frame(dt) {
     const S = Sim.S; if (!S) return; this.t += dt; this.dt = dt; const run = UI.playing && !this.founding && $('modal').hidden && !UI.build && !Tuto.paused ? UI.speed : this.demo ? .8 : 0;
     if (run) { let m = dt * 4 * run; while (m > 0 && (this.demo || !S.queue.length)) { const s = Math.min(m, .5); Sim.step(s); m -= s; } if (this.demo && S.min > 1300) S.min = 1080; }
-    Fx.step(dt, S, run > 0); Chantier.step(dt); if (this.goal) { const k = 1 - Math.exp(-dt * 7), a = this.cam, b = this.goal; for (const i of ['x', 'y', 'z']) a[i] += (b[i] - a[i]) * k; if (Math.abs(a.z - b.z) < .002 && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < .6) this.goal = null; }
+    Fx.step(dt, S, run > 0); Chantier.step(dt); Gens.tick(); if (this.goal) { const k = 1 - Math.exp(-dt * 7), a = this.cam, b = this.goal; for (const i of ['x', 'y', 'z']) a[i] += (b[i] - a[i]) * k; if (Math.abs(a.z - b.z) < .002 && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < .6) this.goal = null; }
     if (UI.playing) { const sun = document.querySelector('#top .sun i'); if (sun) sun.style.width = clamp((S.min - 480) / 9.6, 0, 100) + '%'; UI.next(); Tuto.tick(); this.zoomer();this.uiT = (this.uiT || 0) + dt; if (this.uiT > .3) { this.uiT = 0; UI.draw(); } this.saveT = (this.saveT || 0) + dt; if (this.saveT > 15) { this.saveT = 0; this.save(); } }
     this.after(dt, S, run);
   },
@@ -175,7 +183,7 @@ const Game = {
     if (!out) { for (const r of S.rooms) Chantier.salle(c, r, () => ArtWorld.roomFront(c, r.type, r.level, r.c * CELL_W, -(r.f + 1) * CELL_H, env, st(r)));
       if (ArtWorld.stairsFront && S.rooms.length) ArtWorld.stairsFront(c, lo, top, env);
       for (const b of S.brawls) ArtPeople.draw(c, b.x, -b.f * CELL_H - SLAB, { kind: 'paysan', seed: b.id }, 'fight', this.t, 1); }
-    if (!out) Chantier.draw(c, env, this.t, st);
+    Chantier.draw(c, env, this.t, st, out);
     if (shown(Fx.cat)) Fx.drawCat(c, this.t); if (ArtWorld.light) ArtWorld.light(c, out ? [] : S.rooms.filter(r => !Chantier.busy(r)).map(r => ({ type: r.type, level: r.level, x: r.c * CELL_W, y: -(r.f + 1) * CELL_H, w: ROOMS[r.type].w * CELL_W, h: CELL_H, active: !!r.active })), env); Fx.draw(c); if (!out) Vie.draw(c, env, this.dt);
     if (!this.demo && !out) {
       for (const p of S.patrons) { const y = -p.f * CELL_H - SLAB - 70; if (p.st === 'wait' && p.pat < .75) ArtPeople.bubble(c, p.x, y + 8, 'patience', p.pat); else if (p.moodT > 0 && p.mood) ArtPeople.bubble(c, p.x, y, 'icon', p.mood); else if (p.kind === 'voleur' && p.spotted) ArtPeople.bubble(c, p.x, y, 'icon', 'warning'); }
@@ -189,7 +197,7 @@ const Game = {
     if (UI.sel && !out) { const r = Sim.room(UI.sel); if (r) { c.strokeStyle = '#e8b23a'; c.lineWidth = 4 / k.z; c.strokeRect(r.c * CELL_W, -(r.f + 1) * CELL_H, ROOMS[r.type].w * CELL_W, CELL_H); } }
     c.textAlign = 'center'; c.font = '800 17px "Alegreya Sans",sans-serif'; c.lineWidth = 4; c.lineJoin = 'round'; for (const f of this.floats) { f.t += .016; c.globalAlpha = Math.min(1, 2.4 - f.t * 2); c.strokeStyle = '#2a1a16'; c.fillStyle = f.n > 0 ? '#ffd65c' : '#ff8d77'; const s = (f.n > 0 ? '+' : '−') + Math.abs(f.n), y = f.y - f.t * 34; c.strokeText(s, f.x, y); c.fillText(s, f.x, y); } c.globalAlpha = 1; this.floats = this.floats.filter(f => f.t < 1.15);
     c.restore(); ArtWorld.weather(c, this.W, this.H, env); if (ArtWorld.foreground) ArtWorld.foreground(c, this.W, this.H, k, env);
-    if (UI.playing && this.mouse) { const w = this.toWorld(this.mouse.x, this.mouse.y); this.cv.classList.toggle('pt', !!(UI.build || this.pickAt(w))); this.hoverCard(w); }
+    if (UI.playing && this.mouse) { const w = this.toWorld(this.mouse.x, this.mouse.y); this.cv.classList.toggle('pt', !!(UI.build || this.pickAt(w) || this.personne(w))); this.hoverCard(w); }
   }
 };
 Game.init();

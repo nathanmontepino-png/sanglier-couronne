@@ -6,7 +6,7 @@ const TROUPES = {
 };
 
 const Vie = {
-  says: [], cheer: {}, mouse: null, t: 0, nextSay: 2, nextCheer: 8, type: 0,
+  says: [], suite: [], cheer: {}, mouse: null, t: 0, nextSay: 2, nextCheer: 8, type: 0,
   calm: matchMedia('(prefers-reduced-motion:reduce)').matches,
 
   /* ---------- ménestrels ---------- */
@@ -33,23 +33,29 @@ const Vie = {
   line(p) {
     const S = Sim.S, pick = l => l[Math.random() * l.length | 0];
     if (typeof Visiteurs !== 'undefined') { const v = Visiteurs.ligne(p); if (v) return v; }
-    if (p.host) return pick({ berthe: ['Ta porte ne grince plus.', 'Une brune, et vite.'], merlot: ['J’ai connu un roi…', 'Écoutez celle-là !'], sylve: ['Chut. Quelqu’un entre.', 'Belle soirée pour chasser.'], gobie: ['La rivière monte.', 'Mon bac, mes règles.'], cornue: ['Intéressante, cette mousse.', 'Mes sourcils repoussent.'], ortie: ['Mon corbeau a soif.', 'Ça manque de romarin.'], grondin: ['Bonne cave. Très bonne.', 'La mousse ne ment pas.'], vermeille: ['Vous n’avez rien vu.', 'La cour s’ennuie, elle.'] }[p.host] || ['Santé !']);
-    if (p.kind === 'voleur') return pick(['Quel joli comptoir…', 'Moi ? Je regarde.']);
-    if (p.st === 'wait') return p.pat < .35 ? pick(['On m’a oublié ?', 'J’ai soif, moi !', 'Je compte jusqu’à dix…']) : pick(['Patron ! Par ici !', 'Une chope, s’il vous plaît.', 'Ça sent bon, ici.']);
+    if (p.host) return pick({ berthe: ['Ta porte ne grince plus. Je suis presque déçue.', 'Une brune, et vite : mon enclume refroidit.', 'Je tape dur, je bois doux.'], merlot: ['J’ai connu un roi… ou un cousin à lui.', 'Écoutez celle-là ! Je l’ai oubliée.', 'De mon temps, la soif était plus grande.'], sylve: ['Chut. Quelqu’un entre. C’est le courant d’air.', 'Belle soirée pour ne rien chasser.', 'J’ai suivi un lièvre. Il m’a semée.'], gobie: ['La rivière monte. Tant mieux, je flotte.', 'Mon bac, mes règles.', 'Un poisson m’a fait un clin d’œil.'], cornue: ['Intéressante, cette mousse. Explosive ?', 'Mes sourcils repoussent.', 'J’ai changé du plomb en plomb. Un début.'], ortie: ['Mon corbeau a soif.', 'Ça manque de romarin. Et d’orteil.', 'Une tisane ? Survivable.'], grondin: ['Bonne cave. Très bonne. Trop petite.', 'La mousse ne ment pas.', 'J’ai un caillou dans la botte. Un beau.'], vermeille: ['Vous n’avez rien vu.', 'La cour s’ennuie, elle.', 'Je ne suis pas là. Servez-moi quand même.'] }[p.host] || ['Santé !']);
+    if (p.kind === 'voleur') return pick(['Quel joli comptoir…', 'Moi ? Je regarde.', 'Elle est lourde, votre caisse ? Simple curiosité.', 'J’ai les doigts qui s’ennuient.']);
+    if (p.st === 'wait') return Gens.phrase(p);
     const fe = this.troupe(); if (fe && Math.random() < .4) return pick(['Encore un air !', 'Ça, c’est de la musique !', 'Qui danse avec moi ?']);
     if (S.fete && S.min >= 1080 && Math.random() < .4) return pick(['Quelle fête !', 'Vive le Sanglier !', 'Je reviendrai demain.']);
-    const l = p.sat > 70 ? ['Fameuse, celle-là !', 'La meilleure du bourg.', 'On est bien, ici.', 'Santé au tavernier !'] : p.sat < 40 ? ['J’ai connu mieux.', 'C’est un peu cher…', 'Il y a un courant d’air.'] : ['Vous savez la nouvelle ?', 'Mon âne est têtu.', 'Le bailli a un nouveau chapeau.', 'On dit que le roi voyage.'];
-    if (S.weather === 'pluie' || S.weather === 'orage') l.push('Quel temps de chien !'); if (S.weather === 'neige') l.push('J’ai les pieds gelés.'); if (S.season === 1 && S.weather === 'clair') l.push('Quelle chaleur !');
-    if (PATRONS[p.kind]) { const n = PATRONS[p.kind].name.toLowerCase(); if (n.includes('moine')) l.push('Juste une, pour la prière.'); if (n.includes('soldat')) l.push('Repos du guet !'); if (n.includes('marchand')) l.push('Les affaires reprennent.'); }
-    return pick(l);
+    if (Math.random() < .12) { const l = []; if (S.weather === 'pluie' || S.weather === 'orage') l.push('Quel temps de chien ! Même le chien le dit.', 'Je suis venu à la nage.'); if (S.weather === 'neige') l.push('J’ai les pieds gelés. Les deux, et le troisième.'); if (S.season === 1 && S.weather === 'clair') l.push('Quelle chaleur ! Je fonds par le chapeau.'); if (l.length) return pick(l); }
+    return Gens.phrase(p);
   },
+  dire(p, text) { this.says = this.says.filter(s => s.p !== p); this.says.push({ p, text, t: 0 }); ArtPeople.talk(p.look || p.kind || p.role, p.seed, 2.6); },
   seated() { return Sim.S.patrons.filter(p => p.seat && (p.st === 'consume' || p.st === 'wait')); },
   seen(p) { const g = Game, x = (p.x - g.cam.x) * g.cam.z + g.W / 2, y = (-p.f * CELL_H - 60 - g.cam.y) * g.cam.z + g.H / 2; return x > 40 && x < g.W - 40 && y > 90 && y < g.H - 90; },
   step(dt) {
-    this.t += dt; const S = Sim.S; this.says = this.says.filter(s => (s.t += dt) < 3.6 && S.patrons.includes(s.p) && s.p.st !== 'leave'); for (const id in this.cheer) if ((this.cheer[id] -= dt) <= 0) delete this.cheer[id];
+    this.t += dt; const S = Sim.S, la = p => p.role ? S.staff.includes(p) : S.patrons.includes(p) && p.st !== 'leave'; this.says = this.says.filter(s => (s.t += dt) < 3.6 && la(s.p)); for (const id in this.cheer) if ((this.cheer[id] -= dt) <= 0) delete this.cheer[id];
+    // la suite d'une causerie : chacun répond à son tour, tant que les deux sont là
+    if (this.suite.length) { if (!this.suite.every(r => la(r.p))) this.suite = []; else { for (const r of this.suite) r.retard -= dt; if (this.suite[0].retard <= 0) { const r = this.suite.shift(); this.dire(r.p, r.text); if (!this.suite.length) this.nextSay = 4; } } return; }
     if ((this.nextSay -= dt) < 0) {
       this.nextSay = 2.2 + Math.random() * 3; const l = this.seated().filter(p => this.seen(p) && !this.says.some(s => Math.abs(s.p.x - p.x) < 150 && s.p.f === p.f));
-      if (l.length && this.says.length < (Game.W < 760 ? 1 : 3)) { const p = l[Math.random() * l.length | 0]; this.says.push({ p, text: this.line(p), t: 0 }); ArtPeople.talk(p.look || p.kind, p.seed, 2.6); if (Math.random() < .3) for (const o of l) if (o !== p && o.f === p.f && Math.abs(o.x - p.x) < 110) ArtPeople.laugh(o.look || o.kind, o.seed, 1.6); }
+      if (this.says.length >= (Game.W < 760 ? 1 : 3)) return;
+      const c = Math.random() < .4 && !Game.demo && Gens.causerie(this.seated().filter(p => this.seen(p)));
+      if (c) { this.suite = c.map((r, n) => ({ ...r, retard: n ? 3.7 * n : 0 })); for (let n = this.suite.length - 1; n > 0; n--) this.suite[n].retard -= this.suite[n - 1].retard; return; }
+      const equipe = Math.random() < .14 ? S.staff.filter(p => this.seen(p)) : [];
+      if (equipe.length) { const p = equipe[Math.random() * equipe.length | 0]; this.dire(p, Gens.phrase(p)); return; }
+      if (l.length) { const p = l[Math.random() * l.length | 0]; this.dire(p, this.line(p)); if (Math.random() < .3) for (const o of l) if (o !== p && o.f === p.f && Math.abs(o.x - p.x) < 110) ArtPeople.laugh(o.look || o.kind, o.seed, 1.6); }
     }
     if ((this.nextCheer -= dt) < 0) {
       this.nextCheer = 9 + Math.random() * 12; const l = this.seated().filter(p => p.st === 'consume' && p.sat > 55), a = l[Math.random() * l.length | 0]; if (!a) return; const g = l.filter(p => p.seat.room === a.seat.room).slice(0, 4); if (g.length < 2) return;

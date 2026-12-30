@@ -24,7 +24,26 @@ const Exterieur = (() => {
   // Embellir se mérite : prix doublés et renommée plus haute qu'au début
   for (const d of LIST) { d[2] = round(d[2] * 2.4 / 10) * 10; d[3] = round(d[3] * 2.6 / 10) * 10; d[4] = max(2, round(d[4] / 2)); }
   const state = () => { const S = Sim.S; return S.exterieur || (S.exterieur = { buy: [] }); };
-  const has = k => !!(Sim.S && Sim.S.exterieur && Sim.S.exterieur.buy.includes(k));
+  let vue = null; // pendant un chantier, on peint aussi l'apparence d'avant
+  const ex = () => vue || (Sim.S && Sim.S.exterieur);
+  const has = k => !!ex() && ex().buy.includes(k);
+  const travaux = (c, dessin) => { const a = typeof Chantier !== 'undefined' && Chantier.avant(); if (!a) return dessin(); vue = a.apparence; try { dessin(); } finally { vue = null; } c.save(); c.beginPath(); a.neuf(c); c.clip(); dessin(); c.restore(); };
+  // ───────────── couleurs et matériaux ─────────────
+  // [clé, nom, couleur de l'échantillon, prix, renommée requise] ; le premier de chaque liste est celui d'origine
+  const CHOIX = {
+    mur: ['Murs du rez-de-chaussée', [['pierre', 'Pierre grise', '#9b8f86', 0, 0], ['gres', 'Grès rose', '#c58e78', 220, 0], ['rondins', 'Rondins', '#8a5a34', 260, 30], ['brique', 'Brique', '#a8503a', 320, 60], ['blanche', 'Pierre de taille', '#ddd3c2', 600, 220]]],
+    enduit: ['Enduit des étages', [['naturel', 'Naturel', '#bba98c', 0, 0], ['ocre', 'Ocre', '#e7b866', 90, 0], ['rose', 'Vieux rose', '#e7a99a', 90, 0], ['sauge', 'Sauge', '#b9c59a', 90, 0], ['azur', 'Azur pâle', '#a9c3d6', 140, 40], ['sang', 'Sang-de-bœuf', '#b5554a', 140, 80]]],
+    bois: ['Poutres', [['chene', 'Chêne', '#634a37', 0, 0], ['noir', 'Noir de suie', '#2c2322', 0, 0], ['vert', 'Vert forêt', '#3f6b45', 60, 0], ['bleu', 'Bleu roi', '#2f4a78', 120, 50], ['rouge', 'Rouge vif', '#9c2f22', 120, 50]]],
+    toit: ['Toiture', [['tuile', 'Tuiles rouges', '#a6452f', 0, 0], ['chaume', 'Chaume', '#c9a455', 200, 0], ['bardeau', 'Bardeaux de bois', '#7a5434', 240, 20], ['ardoise', 'Ardoise', '#55657a', 420, 80], ['verni', 'Tuiles vernissées', '#3f7a5a', 900, 250]]],
+    tour: ['Flèche de la tour', [['bleu', 'Ardoise bleue', '#3a5686', 0, 0], ['rouge', 'Tuile rouge', '#9c3b2c', 150, 0], ['vert', 'Cuivre vert', '#3d8270', 260, 60], ['violet', 'Violette', '#5e3f7a', 260, 60], ['or', 'Dorée', '#c9962e', 1200, 300]]],
+    porte: ['Porte', [['chene', 'Chêne', '#7a4526', 0, 0], ['vert', 'Verte', '#3c6b40', 60, 0], ['bleu', 'Bleue', '#2f4f80', 60, 0], ['rouge', 'Rouge', '#9c2f22', 60, 0], ['noire', 'Noire cloutée d’or', '#2a2226', 300, 100]]],
+    volets: ['Volets', [['assortis', 'D’origine', '#6d5138', 0, 0], ['vert', 'Verts', '#3f6b45', 70, 0], ['bleu', 'Bleus', '#2f4a78', 70, 0], ['rouge', 'Rouges', '#a8352a', 70, 0], ['jaune', 'Jaunes', '#d9a02e', 70, 0], ['blanc', 'Blancs', '#e9dfc8', 70, 0]]],
+    lanterne: ['Lanternes', [['fer', 'Fer forgé', '#4a4552', 0, 0], ['torche', 'Torches', '#c2562a', 80, 0], ['navet', 'Navets sculptés', '#e8dcc0', 120, 0], ['lampion', 'Lampions', '#d8432b', 180, 40], ['cuivre', 'Cuivre ouvragé', '#c98a3e', 350, 120]]],
+    fanions: ['Guirlandes', [['aucune', 'Aucune', '#f3e6c4', 0, 0], ['rouge', 'Fanions rouges', '#b32d18', 80, 0], ['ail', 'Tresses d’ail', '#efe6d2', 90, 0], ['bigarre', 'Fanions bigarrés', '#e8b23a', 140, 20], ['fleurs', 'Guirlandes de fleurs', '#e58aa6', 220, 60]]]
+  };
+  const style = k => (ex() && ex().style && ex().style[k]) || CHOIX[k][1][0][0];
+  const teinte = k => CHOIX[k][1].find(o => o[0] === style(k))[2];
+
   const beauty = () => LIST.reduce((n, d) => n + (has(d[0]) ? d[4] : 0), 0);
   const daily = () => Math.round(beauty() / 30 * 10) / 10;
 
@@ -64,7 +83,7 @@ const Exterieur = (() => {
   };
   const SIZE = { terrasse: [140, 86], puits: [76, 96], jardin: [190, 76], fontaine: [124, 90] };
 
-  const cour = (c, S, env) => {
+  const peindreCour = (c, S, env) => {
     if (!S || !S.rooms.length) return; const K = ArtWorld.kit, t = env.t || 0, sky = K.sky(env), dark = sky.dark, veil = .46 * sky.night;
     const item = (key, x, w, h, paint, mx = 6) => { const e = K.bake(key, w, h, mx, h - 12, q => { paint(q); K.grain(q, -mx, 12 - h, w, h, .45); }); K.put(c, e, x, 0); K.nightVeil(c, e, x, 0, veil); };
     c.save(); c.lineJoin = c.lineCap = 'round';
@@ -83,6 +102,8 @@ const Exterieur = (() => {
     if (has('lanternes') && dark > .05) for (const X of [-300, rightEdge() + 34]) K.glow(c, X, -6, 60, .3 * dark);
     c.restore();
   };
+
+  const cour = (c, S, env) => travaux(c, () => peindreCour(c, S, env));
 
   // ───────────── façade ─────────────
   let spent = 0; const seen = new Set();
@@ -121,14 +142,22 @@ const Exterieur = (() => {
   // travées : W fenêtre, B colombage, S enseigne de métier, P vitrail, o oculus, H volet de réserve
   const BAYS = { comptoir: 'WS', salle: 'BWWB', cuisine: 'WSBW', brasserie: 'WBSW', reserve: 'HB', dortoir: 'WW', chambre: 'WB', scene: 'SW', jardin: 'WS', jeux: 'SW', bureau: 'WW', four: 'WS', bains: 'oB', chapelle: 'P ', cave: 'BB', ecurie: 'WDDW' };
   const SIGN = { comptoir: 'chope', four: 'pain', brasserie: 'tonneau', jeux: 'des', scene: 'luth', cuisine: 'louche', jardin: 'herbe' };
+  // maçonneries au choix : briques en quinconce, rondins empilés
+  const briques = (c, K, x, y, w, h, R) => { K.flat(c, x, y, w, h, '#d9c2a4'); for (let j = 0, Y = y; Y < y + h; Y += 9, j++) for (let X = x - (j % 2) * 10; X < x + w; X += 20) { const a = max(x, X + 1), b = min(x + w, X + 19); if (b - a > 2) K.flat(c, a, Y + 1, b - a, min(7.4, y + h - Y - 1), ['#a8503a', '#99432f', '#b35c42', '#8d3d2e'][floor(R() * 4)]); } };
+  const rondins = (c, K, x, y, w, h, R) => { K.flat(c, x, y, w, h, '#3d2616'); for (let Y = y; Y < y + h - 6; Y += 16) { K.vol(c, x - 2, Y + 1, w + 4, 15, ['#8a5a34', '#7d5030', '#96653a'][floor(R() * 3)], 7); for (let i = 0; i < w / 40; i++) { const X = x + 8 + R() * (w - 16); K.line(c, [X, Y + 5 + R() * 6, X + 10 + R() * 14, Y + 5 + R() * 6], 'rgba(40,20,10,.45)', .9); } } };
+  const maconnerie = (c, K, x, y, w, h, R, look, bh, repli) => {
+    if (look.mur === 'brique') briques(c, K, x, y, w, h, R);
+    else if (look.mur === 'rondins' && !repli) rondins(c, K, x, y, w, h, R);
+    else K.stones(c, x, y, w, h, look.mur === 'gres' ? '#c58e78' : look.mur === 'blanche' ? '#ddd3c2' : repli || (look.lime ? '#c3b4a0' : '#9b8f86'), R, bh);
+  };
   const paintPanel = (c, A, K, type, w, f, sd, look) => {
-    const R = K.rng(sd * 17 + type.length * 5 + f), wood = look.paint ? '#8c2a1e' : '#634a37', plaster = look.lime ? ['#f6e6c0', '#efd9a6', '#f3e0c8'][sd % 3] : ['#bba98c', '#ad9d88', '#b8a284'][sd % 3], ground = f === 0;
+    const R = K.rng(sd * 17 + type.length * 5 + f), wood = look.bois !== 'chene' ? look.boisC : look.paint ? '#8c2a1e' : '#634a37', plaster = look.enduit !== 'naturel' ? look.enduitC : look.lime ? ['#f6e6c0', '#efd9a6', '#f3e0c8'][sd % 3] : ['#bba98c', '#ad9d88', '#b8a284'][sd % 3], ground = f === 0;
     const bays = BAYS[type] || 'WB', n = w / 80, flowers = look.flowers;
     if (ground) {
-      K.stones(c, 0, 0, w, CH, look.lime ? '#c3b4a0' : '#9b8f86', R, 15); const g = c.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, 'rgba(30,12,30,.3)'); g.addColorStop(.25, 'rgba(255,240,205,.06)'); g.addColorStop(1, 'rgba(30,12,30,.28)'); c.fillStyle = g; c.fillRect(0, 0, w, CH);
+      maconnerie(c, K, 0, 0, w, CH, R, look, 15); const g = c.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, 'rgba(30,12,30,.3)'); g.addColorStop(.25, 'rgba(255,240,205,.06)'); g.addColorStop(1, 'rgba(30,12,30,.28)'); c.fillStyle = g; c.fillRect(0, 0, w, CH);
       K.stones(c, 0, CH - 17, w, 17, '#7d716e', R, 9); K.line(c, [0, CH - 17, w, CH - 17], INK, 1.2); K.vol(c, -1, 0, w + 2, 11, wood, 0);
       for (let x = 22; x < w; x += 34) K.circ(c, x, 5.5, 1.5, look.paint ? GOLD : '#2c1c18', null);
-      for (let y = 14; y < CH - 26; y += 14) { K.box(c, 0, y, y % 28 ? 9 : 14, 12, '#c9bcaa', 1, INK, .9); K.box(c, w - (y % 28 ? 14 : 9), y, y % 28 ? 14 : 9, 12, '#c9bcaa', 1, INK, .9); }
+      if (look.mur !== 'rondins') for (let y = 14; y < CH - 26; y += 14) { K.box(c, 0, y, y % 28 ? 9 : 14, 12, '#c9bcaa', 1, INK, .9); K.box(c, w - (y % 28 ? 14 : 9), y, y % 28 ? 14 : 9, 12, '#c9bcaa', 1, INK, .9); }
       for (let i = 0; i < w / 40; i++) K.dabs(c, R() * w, CH - 4 - R() * 6, 9, 4, 14, 1.6, '#5f7a44', R, .25);
     } else {
       K.flat(c, 0, 0, w, CH, plaster); K.relief(c, 'plaster', 0, 0, w, CH, .7, .45, sd * 57); for (let i = 0; i < w / 18; i++) { c.globalAlpha = .1; K.ell(c, R() * w, R() * CH, 8 + R() * 16, 5 + R() * 9, R() < .5 ? '#5a3a30' : '#fff6dc', null); c.globalAlpha = 1; }
@@ -142,10 +171,10 @@ const Exterieur = (() => {
     }
     const frame = ground ? '#cfc4b4' : wood;
     for (let i = 0; i < n; i++) { const cx = i * 80 + 40, m = bays[i] || 'B';
-      if (m === 'W') { const small = type === 'chambre' || type === 'dortoir', big = type === 'salle', ww = big ? 40 : small ? 24 : 32, hh = big ? 56 : small ? 34 : 46, y = small ? 42 : 36; win(c, K, A, cx - ww / 2, y, ww, hh, { arch: ground, frame, flowers, stain: look.stain, shut: small ? (look.paint ? ['#2f4a78', '#3f6b45'][sd % 2] : '#6d5138') : null }); }
+      if (m === 'W') { const small = type === 'chambre' || type === 'dortoir', big = type === 'salle', ww = big ? 40 : small ? 24 : 32, hh = big ? 56 : small ? 34 : 46, y = small ? 42 : 36; win(c, K, A, cx - ww / 2, y, ww, hh, { arch: ground, frame, flowers, stain: look.stain, shut: look.volets !== 'assortis' ? look.voletsC : small ? (look.paint ? ['#2f4a78', '#3f6b45'][sd % 2] : '#6d5138') : null }); }
       else if (m === 'P') { const px = w / 2; win(c, K, A, px - 24, 24, 48, 84, { arch: true, frame: '#d8cdbc', stain: true, flowers: false }); K.line(c, [px, 14, px, 0], INK, 4); K.line(c, [px - 6, 6, px + 6, 6], INK, 4); K.line(c, [px, 14, px, 1], GOLD, 1.8); K.line(c, [px - 6, 6, px + 6, 6], GOLD, 1.8); break; }
       else if (m === 'o') { for (const d of [-18, 18]) { K.circ(c, cx + d, 52, 14, frame, INK, 1.3); const p = () => { c.beginPath(); c.arc(cx + d, 52, 10, 0, TAU); }; glassDay(c, K, p, cx + d - 10, 42, 20, 20, look.stain); K.line(c, [cx + d - 10, 52, cx + d + 10, 52], INK, 1.6); K.line(c, [cx + d, 42, cx + d, 62], INK, 1.6); p(); K.fs(c, null, INK, 1.2); A.push({ x: cx + d - 10, y: 42, w: 20, h: 20, round: 1 }); } }
-      else if (m === 'S') { signboard(c, K, cx, 34, SIGN[type] || 'herbe'); if (ground) win(c, K, A, cx - 13, 82, 26, 28, { arch: true, frame, flowers, stain: look.stain }); }
+      else if (m === 'S') { signboard(c, K, cx, 34, SIGN[type] || 'herbe'); if (ground) win(c, K, A, cx - 13, 82, 26, 28, { arch: true, frame, flowers, stain: look.stain, shut: look.volets !== 'assortis' ? look.voletsC : null }); }
       else if (m === 'H') { K.planks(c, cx - 22, 46, 44, 46, '#8a5a34', 4, true, R); c.strokeStyle = INK; c.lineWidth = 1.6; c.strokeRect(cx - 22, 46, 44, 46); for (const y of [54, 82]) K.line(c, [cx - 22, y, cx + 22, y], INK, 3.4); K.line(c, [cx, 46, cx, 30], INK, 3); K.line(c, [cx - 10, 30, cx + 12, 30], INK, 4); K.sack(c, cx + 18, ground ? CH - 2 : CH - 14, .9, '#c9a870'); }
       else if (m === 'D' && i === 1) { const x = w / 2 - 52, y = 40, h = CH - y; K.archP(c, x - 7, y - 9, 118, h + 9, .5); K.fs(c, '#cfc4b4', INK, 1.4); K.archP(c, x, y, 104, h, .5); K.fs(c, '#4a2c1a'); c.save(); c.clip(); K.planks(c, x, y, 104, h, '#8a5a30', 10, true, R); K.line(c, [w / 2, y, w / 2, CH], INK, 2.4); for (const d of [0, 54]) { K.line(c, [x + d, CH - 40, x + d + 50, CH - 6], INK, 6); K.line(c, [x + d, CH - 40, x + d + 50, CH - 6], '#a8743f', 3.6); } c.restore(); K.archP(c, x, y, 104, h, .5); K.fs(c, null, INK, 1.4); K.circ(c, w / 2, 22, 9, null, INK, 5); K.circ(c, w / 2, 22, 9, null, '#b9c2ca', 2.4); }
     }
@@ -153,22 +182,43 @@ const Exterieur = (() => {
     if (ground && type !== 'ecurie' && sd === 2) { K.vol(c, w - 46, CH - 17, 36, 5, '#96602f', 1); for (const x of [w - 42, w - 16]) K.line(c, [x, CH - 12, x, CH - 1], INK, 3.4); }
   };
   const paintTower = (c, A, K, f, look) => {
-    const R = K.rng(f + 40); K.stones(c, 0, 0, TW, CH, '#a3968c', R, 13); c.fillStyle = K.cylG(c, -6, TW + 12, 1.1); c.fillRect(0, 0, TW, CH); K.vol(c, -5, -2, TW + 10, 8, '#cfc4b4', 1);
+    const R = K.rng(f + 40); maconnerie(c, K, 0, 0, TW, CH, R, look, 13, look.mur === 'gres' || look.mur === 'blanche' ? null : '#a3968c'); c.fillStyle = K.cylG(c, -6, TW + 12, 1.1); c.fillRect(0, 0, TW, CH); K.vol(c, -5, -2, TW + 10, 8, '#cfc4b4', 1);
     if (f === 0) {
       const x = 22, y = 56, h = CH - y; K.archP(c, x - 8, y - 10, 72, h + 10, .5); K.fs(c, '#d8cdbc', INK, 1.5); for (let i = 0; i < 7; i++) K.line(c, [x + 28 + cos(PI + i * PI / 6) * 29, y + 20 + sin(PI + i * PI / 6) * 21, x + 28 + cos(PI + i * PI / 6) * 36, y + 20 + sin(PI + i * PI / 6) * 29], 'rgba(42,20,18,.6)', 1);
-      K.archP(c, x, y, 56, h, .5); K.fs(c, '#5a3219'); c.save(); c.clip(); K.planks(c, x, y, 56, h, '#7a4526', 7, true, R); K.line(c, [50, y, 50, CH], INK, 2); for (const Y of [CH - 58, CH - 20]) { K.line(c, [x, Y, x + 56, Y], INK, 5); K.line(c, [x, Y, x + 56, Y], '#77747e', 2.6); for (let q = x + 5; q < x + 56; q += 9) K.circ(c, q, Y, 1, '#e6e8ec', null); } c.restore(); K.archP(c, x, y, 56, h, .5); K.fs(c, null, INK, 1.5); for (const d of [-5, 5]) { K.circ(c, 50 + d, CH - 36, 3.4, null, INK, 2.6); K.circ(c, 50 + d, CH - 36, 3.4, null, GOLD, 1.2); }
+      K.archP(c, x, y, 56, h, .5); K.fs(c, '#5a3219'); c.save(); c.clip(); K.planks(c, x, y, 56, h, look.porteC, 7, true, R); K.line(c, [50, y, 50, CH], INK, 2); for (const Y of [CH - 58, CH - 20]) { K.line(c, [x, Y, x + 56, Y], INK, 5); K.line(c, [x, Y, x + 56, Y], '#77747e', 2.6); for (let q = x + 5; q < x + 56; q += 9) K.circ(c, q, Y, 1, '#e6e8ec', null); } if (look.porte === 'noire') for (let X = x + 9; X < x + 52; X += 9) for (let Y = y + 14; Y < CH - 8; Y += 16) K.circ(c, X, Y, 1.5, GOLD, INK, .5); c.restore(); K.archP(c, x, y, 56, h, .5); K.fs(c, null, INK, 1.5); for (const d of [-5, 5]) { K.circ(c, 50 + d, CH - 36, 3.4, null, INK, 2.6); K.circ(c, 50 + d, CH - 36, 3.4, null, GOLD, 1.2); }
       K.vol(c, x - 10, CH - 6, 76, 7, '#cfc4b4', 1); K.arms(c, 50, 24, 1.35, K.blasonOf());
     } else {
-      win(c, K, A, 37, 40, 26, 52, { arch: true, frame: '#d8cdbc', flowers: look.flowers, stain: look.stain });
+      win(c, K, A, 37, 40, 26, 52, { arch: true, frame: '#d8cdbc', flowers: look.flowers, stain: look.stain, shut: look.volets !== 'assortis' ? look.voletsC : null });
       for (const [x, y] of [[12, 110], [84, 24]]) { K.box(c, x, y, 5, 16, '#1c1016', 2, INK, 1); }
     }
   };
-  const lantern = (c, K, x, y, t, dark) => { const A = []; K.lantern(c, A, x, y, 1); for (const a of A) { if (dark > .08) { K.glow(c, a.x, a.y - 4, 52, .62 * min(1, dark * 1.4)); K.flame(c, a.x, a.y, a.s, t, x * .3); } } };
+  const lueur = (c, K, x, y, r, dark) => { if (dark > .08) K.glow(c, x, y, r, .62 * min(1, dark * 1.4)); };
+  const lantern = (c, K, x, y, t, dark) => {
+    const s = style('lanterne');
+    if (s === 'torche') { K.line(c, [x - 9, y + 16, x, y + 8], INK, 3.4); K.line(c, [x, y + 16, x, y - 2], INK, 5.4); K.line(c, [x, y + 16, x, y - 2], '#8a5a34', 3.2); K.box(c, x - 4, y - 5, 8, 6, '#4a4552', 1, INK, 1); lueur(c, K, x, y - 10, 56, dark); K.flame(c, x, y - 4, .95, t, x * .3); return; }
+    if (s === 'navet') { K.line(c, [x, y - 6, x, y + 1], INK, 1.4); K.ell(c, x, y + 9, 8.4, 8, '#e8dcc0', INK, 1.2); K.ell(c, x, y + 3.5, 7, 3, '#9a6a9a', null); K.poly(c, [x - 2, y + 1, x - 6, y - 4, x, y - 1, x + 5, y - 5, x + 2, y + 1], '#5b8a3c', INK, .8); const f = dark > .08 ? '#ffc45a' : '#4a2c1a'; for (const d of [-3.4, 3.4]) K.poly(c, [x + d - 2, y + 9, x + d, y + 6, x + d + 2, y + 9], f, null); K.poly(c, [x - 4.6, y + 12, x - 2, y + 14, x, y + 12, x + 2, y + 14, x + 4.6, y + 12, x + 2.6, y + 16, x - 2.6, y + 16], f, null); lueur(c, K, x, y + 9, 40, dark); return; }
+    if (s === 'lampion') { const col = ['#d8432b', '#e8b23a', '#3a7ac0', '#3f9a5a'][Math.abs(round(x / 80)) % 4], X = x + sin(t * 1.6 + x) * 1.6; K.line(c, [x, y - 6, X, y + 1], INK, 1.2); K.ell(c, X, y + 10, 8, 9.6, col, INK, 1.2); for (const d of [-3.6, 3.6]) K.curve(c, [X, y + .6, X + d * 2, y + 10, X, y + 19.4], 'rgba(42,20,18,.45)', .9); K.box(c, X - 4, y - 1, 8, 3, '#4a2c1a', 1, INK, .8); K.box(c, X - 4, y + 18.4, 8, 3, '#4a2c1a', 1, INK, .8); K.line(c, [X, y + 21, X, y + 27], '#e8b23a', 1.6); lueur(c, K, X, y + 10, 46, dark); return; }
+    if (s === 'cuivre') { K.line(c, [x, y - 7, x, y - 2], INK, 1.6); K.poly(c, [x - 9, y + 3, x - 4, y - 3, x + 4, y - 3, x + 9, y + 3], '#c98a3e', INK, 1.1); K.poly(c, [x - 7, y + 3, x + 7, y + 3, x + 5, y + 17, x - 5, y + 17], dark > .08 ? '#ffd27a' : '#8fb0c9', INK, 1.3); for (const d of [-3, 0, 3]) K.line(c, [x + d, y + 3, x + d * .7, y + 17], '#8a5a20', 1.1); K.box(c, x - 7, y + 17, 14, 3.4, '#c98a3e', 1, INK, 1); K.circ(c, x, y + 23, 2.4, GOLD, INK, .8); K.circ(c, x, y - 8, 2, GOLD, INK, .8); lueur(c, K, x, y + 10, 58, dark); return; }
+    const A = []; K.lantern(c, A, x, y, 1); for (const a of A) { if (dark > .08) { K.glow(c, a.x, a.y - 4, 52, .62 * min(1, dark * 1.4)); K.flame(c, a.x, a.y, a.s, t, x * .3); } } };
   const banner = (c, K, x, y, w, h, t, sky) => {
     const B = K.blasonOf() || { champ: '#a3281f', meuble: GOLD, bete: 'sanglier' }, wv = u => sin(t * 2.4 - u * 4 + x * .1) * 3.2 * u;
     K.line(c, [x - w / 2 - 5, y, x + w / 2 + 5, y], INK, 4); K.line(c, [x - w / 2 - 5, y, x + w / 2 + 5, y], '#b9842c', 2); for (const d of [-1, 1]) K.circ(c, x + d * (w / 2 + 6), y, 2.4, GOLD, INK, .8);
     const p = () => { c.beginPath(); c.moveTo(x - w / 2, y); for (let i = 1; i <= 6; i++) c.lineTo(x - w / 2 + wv(i / 6), y + h * i / 6); c.lineTo(x + wv(1), y + h - 9); c.lineTo(x + w / 2 + wv(1), y + h); for (let i = 5; i >= 0; i--) c.lineTo(x + w / 2 + wv(i / 6), y + h * i / 6); c.closePath(); };
     p(); c.fillStyle = K.mix(B.champ, '#161242', .4 * sky.night); c.fill(); c.save(); c.clip(); for (let i = 0; i < 3; i++) K.flat(c, x - w / 2 + i * w / 3 + sin(t * 2.4 + i * 2) * 2, y, w / 6, h + 4, 'rgba(20,4,24,.2)'); K.line(c, [x - w / 2 + 3, y + 4, x - w / 2 + 3 + wv(.8), y + h], GOLD, 1.2); K.line(c, [x + w / 2 - 3, y + 4, x + w / 2 - 3 + wv(.8), y + h], GOLD, 1.2); K.bete(c, B.bete, x + wv(.45), y + h * .45, w / 30, B.meuble); c.restore(); p(); K.fs(c, null, INK, 1.2);
+  };
+  const guirlande = (c, K, x0, x1, y, t) => {
+    const s = style('fanions'); if (s === 'aucune' || x1 - x0 < 40) return;
+    const n = max(1, round((x1 - x0) / 110)), L = (x1 - x0) / n;
+    for (let i = 0; i < n; i++) {
+      const a = x0 + i * L, pt = u => [a + u * L, y + 4 * u * (1 - u) * 17];
+      K.curve(c, [a, y, a + L / 2, y + 34, a + L, y], s === 'fleurs' ? '#4f7a35' : '#6b4a2a', s === 'fleurs' ? 4 : 1.6);
+      if (s === 'ail') { for (const u of [.2, .5, .8]) { const [x, Y] = pt(u); for (let k = 0; k < 4; k++) K.ell(c, x + (k % 2 ? 2.4 : -2.4), Y + 3 + k * 4.4, 3, 3.6, '#f3ecd8', INK, .8); K.line(c, [x, Y + 19, x - 2, Y + 24], '#a89060', 1.2); } continue; }
+      for (let k = 1; k < 8; k++) { const [x, Y] = pt(k / 8), v = sin(t * 3 + x * .07) * 2;
+        if (s === 'fleurs') { K.circ(c, x, Y + 1, 4, ['#d8432b', '#f4c24a', '#f7e6ee', '#e58aa6'][(k + i) % 4], INK, .7); K.circ(c, x, Y + 1, 1.3, '#7a3a1c', null); K.ell(c, x + 5, Y + 4, 2, 3.4, '#5b8a3c', null); }
+        else K.poly(c, [x - 5, Y, x + 5, Y, x + v, Y + 13], s === 'rouge' ? '#b32d18' : ['#b32d18', '#e8b23a', '#2f6ac0', '#3f9a5a', '#f3e6c4'][(k + i) % 5], INK, 1);
+      }
+      K.circ(c, a, y, 2.2, GOLD, INK, .7); K.circ(c, a + L, y, 2.2, GOLD, INK, .7);
+    }
   };
   const porch = (c, K) => { const e = K.bake('XPORCH', 150, 100, 0, 0, q => { const R = K.rng(8); for (const x of [28, 112]) { K.vol(q, x, 40, 9, 60, '#7a4a26', 1); K.vol(q, x - 3, 92, 15, 8, '#b9ad9f', 1); K.vol(q, x - 2, 38, 13, 6, '#a8743f', 1); K.circ(q, x + 4.5, 56, 3, GOLD, INK, .8); } K.curve(q, [37, 62, 48, 46, 64, 42], INK, 5); K.curve(q, [37, 62, 48, 46, 64, 42], '#8a5a34', 3); K.curve(q, [112, 62, 101, 46, 85, 42], INK, 5); K.curve(q, [112, 62, 101, 46, 85, 42], '#8a5a34', 3);
       const p = [8, 40, 34, 8, 116, 8, 142, 40]; K.poly(q, p, '#a6452f', INK, 1.4); q.save(); q.clip(); K.tiles(q, 0, 8, 150, 34, '#a6452f', R, 10, 7.4); q.restore(); K.poly(q, p, null, INK, 1.4); K.vol(q, 6, 38, 138, 6, '#6b3d20', 1); K.vol(q, 30, 4, 90, 7, '#8d3526', 3); K.circ(q, 75, 4, 4, GOLD, INK, 1); K.grain(q, 0, 0, 150, 100, .45); });
@@ -188,11 +238,12 @@ const Exterieur = (() => {
     }
   };
 
-  const facade = (c, S, env) => {
+  const peindreFacade = (c, S, env) => {
     if (!S) return; if (typeof UI !== 'undefined' && (UI.tab && UI.tab !== 'ext' || UI.build)) return void close(false);
     if (!S.rooms.length) return; // terrain nu : le chantier est déjà peint avec le paysage
     const K = ArtWorld.kit, t = env.t || 0, sky = K.sky(env), veil = .5 * sky.night, dark = sky.dark; spent = 0;
-    const look = { paint: has('colombages'), lime: has('enduit'), flowers: has('fleurs'), stain: has('vitraux') }, lk = (+look.paint) + '' + (+look.lime) + (+look.flowers) + (+look.stain);
+    const look = { paint: has('colombages'), lime: has('enduit'), flowers: has('fleurs'), stain: has('vitraux') }; for (const k of ['mur', 'enduit', 'bois', 'porte', 'volets']) { look[k] = style(k); look[k + 'C'] = teinte(k); }
+    const lk = (+look.paint) + '' + (+look.lime) + (+look.flowers) + (+look.stain) + [look.mur, look.enduit, look.bois, look.porte, look.volets].join('.');
     let hi = 0; for (const r of S.rooms) hi = max(hi, r.f);
     const B = K.blasonOf(), bk = B ? B.champ + B.meuble + B.bete : '';
     c.save(); c.lineJoin = c.lineCap = 'round';
@@ -207,7 +258,7 @@ const Exterieur = (() => {
     for (const r of rooms) { const w = ROOMS[r.type].w * CW, x = r.c * CW, y = -(r.f + 1) * CH; if (K.off(c, x - 10, y - 4, w + 20, CH + 16)) continue;
       const sd = r.id % 3, e = baked(c, 'XF' + r.type + (r.f ? 1 : 0) + sd + lk, w + 12, CH + 16, 6, 4, (q, A) => { paintPanel(q, A, K, r.type, w, r.f ? 1 : 0, sd, look); K.grain(q, -6, -4, w + 12, CH + 16, .5); }, x, y);
       draw(e, x, y); if (e) lightWindows(c, K, e, x, y, r.id, env, sky, r.f === 0);
-      if (r.f > 0) { for (let X = x + 4; X <= x + w - 4; X += (w - 8) / (w / 80)) { K.poly(c, [X - 5, y + CH, X + 5, y + CH, X + 3, y + CH + 6, X - 3, y + CH + 10], K.mix(look.paint ? '#8c2a1e' : '#634a37', '#161242', veil), INK, 1.1); } K.flat(c, x, y + CH, w, 6, 'rgba(24,8,30,.28)'); }
+      if (r.f > 0) { for (let X = x + 4; X <= x + w - 4; X += (w - 8) / (w / 80)) { K.poly(c, [X - 5, y + CH, X + 5, y + CH, X + 3, y + CH + 6, X - 3, y + CH + 10], K.mix(look.bois !== 'chene' ? look.boisC : look.paint ? '#8c2a1e' : '#634a37', '#161242', veil), INK, 1.1); } K.flat(c, x, y + CH, w, 6, 'rgba(24,8,30,.28)'); }
       c.strokeStyle = INK; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + CH); c.moveTo(x + w, y); c.lineTo(x + w, y + CH); c.stroke();
     }
     // soupiraux : il y a une cave sous nos pieds
@@ -226,11 +277,25 @@ const Exterieur = (() => {
     if (has('bannieres')) { if (hi > 0) for (const r of rooms) if (r.f === 1) banner(c, K, r.c * CW + 6 > 20 ? r.c * CW : 14, -2 * CH + 12, 22, 88, t + r.c, sky); if (!has('porche')) { banner(c, K, -90, -112, 16, 62, t, sky); banner(c, K, -10, -112, 16, 62, t + 2, sky); } else banner(c, K, -50, -2 * CH + 24, 22, 70, t, sky); }
     if (has('porche')) { const e = porch(c, K); draw(e, -125, -100); }
     if (has('lanternes')) { for (const r of rooms) if (r.f === 0) lantern(c, K, r.c * CW + 10, -92, t, dark); lantern(c, K, -86, -76, t, dark); lantern(c, K, rightEdge() - 10, -92, t, dark); }
+    guirlande(c, K, 4, rightEdge() - 4, -CH + 14, t);
     // à la porte : torches la nuit, tonneaux le jour
     for (const x of [-92, -8]) { K.line(c, [x, -52, x, -38], INK, 4); K.line(c, [x, -52, x, -38], '#7a4a26', 2.2); if (dark > .1) { K.glow(c, x, -60, 46, .55 * dark); K.flame(c, x, -51, .9, t, x); } }
     if (dark > .05) { c.globalCompositeOperation = 'lighter'; K.spr(c, 'warm', -TW / 2, 3, 92, 16, .42 * dark); c.globalCompositeOperation = 'source-over'; }
     c.restore();
   };
+
+  const facade = (c, S, env) => travaux(c, () => peindreFacade(c, S, env));
+
+  // où se fait le travail : dans la cour, devant la porte, ou sur toute la façade
+  const emprise = k => {
+    const i = COUR.findIndex(o => o[0] === k);
+    if (i >= 0) { let x = rightEdge() + 40; for (let j = 0; j < i; j++) if (has(COUR[j][0])) x += COUR[j][1]; const [w, h] = SIZE[k]; return [{ x, y: -h, w, h }, 'pose']; }
+    if (k === 'pavage') return [{ x: -330, y: -30, w: 232, h: 30 }, 'pose'];
+    if (k === 'porche') return [{ x: -125, y: -102, w: 150, h: 102 }, 'pose'];
+    let hi = 0; for (const r of Sim.S.rooms) hi = max(hi, r.f);
+    return [{ x: -TW - 10, y: -(hi + 1) * CH - 40, w: rightEdge() + TW + 20, h: (hi + 1) * CH + 40 }, 'peint'];
+  };
+  const chantier = (avant, k, nom) => { if (typeof Chantier === 'undefined' || !Sim.S.rooms.length) return; const [b, mode] = emprise(k); Chantier.facade(avant, b, mode, nom); if (mode === 'pose') Chantier.montrer(b); };
 
   // ───────────── vue et panneau ─────────────
   let back = null, timer = 0;
@@ -265,6 +330,20 @@ const Exterieur = (() => {
       return `<button class="card xc ${own ? 'own' : lock || poor ? 'off' : ''}" data-a="fbuy:${k}" ${own ? 'disabled' : ''}><img src="${icon(k)}" alt="" width="48" height="48"><span><span class="t">${name}</span><br><span class="d">${lock && !own ? `Débloqué à ${req} de renommée` : desc}</span></span><span class="xp">${own ? UI.ico('check', 26) : `${UI.cost(cost)}<small>+${gain} renommée</small>`}</span></button>`; }).join('');
     return `<p class="xb">Beauté ${stars()}<span>${beauty()} points · +${String(daily()).replace('.', ',')} renommée chaque matin</span></p>${S.rooms.length ? cards : '<p class="say">Bâtissez d’abord une première pièce : il n’y a encore rien à décorer.</p>'}<button class="btn alt" data-a="facade">Retourner à l’intérieur</button>`;
   };
+  const styles = () => {
+    const S = Sim.S, own = (S.exterieur && S.exterieur.own) || [];
+    const rangs = Object.entries(CHOIX).map(([cat, [titre, opts]]) => `<h3 class="xt">${titre}</h3>${cat === 'lanterne' && !has('lanternes') ? '<p class="note">Ils se verront quand vous aurez les « Lanternes de façade », onglet Embellir.</p>' : ''}<div class="xg">${opts.map(([v, n, col, prix, req]) => { const on = style(cat) === v, paye = !prix || own.includes(cat + ':' + v), lock = !paye && S.renown < req; return `<button class="xo ${on ? 'on' : ''} ${!paye && (lock || S.coins < prix) ? 'off' : ''}" data-a="fstyle:${cat}:${v}" aria-pressed="${on}"><i class="xi x-${cat}-${v}" style="background-color:${col}"></i><span>${n}</span>${on ? '<small class="oui">✔ choisi</small>' : paye ? '' : lock ? `<small>${req} de renom</small>` : UI.cost(prix)}</button>`; }).join('')}</div>`).join('');
+    return `<p class="xb">Votre maison, vos couleurs<span>Ce qui est payé reste acquis : on peut en changer à volonté.</span></p>${S.rooms.length ? rangs : '<p class="say">Bâtissez d’abord une première pièce : il n’y a encore rien à peindre.</p>'}<button class="btn alt" data-a="facade">Retourner à l’intérieur</button>`;
+  };
+  const choisir = (cat, v) => {
+    const o = CHOIX[cat] && CHOIX[cat][1].find(o => o[0] === v), S = Sim.S; if (!o || style(cat) === v) return '';
+    const st = state(), id = cat + ':' + v, paye = !o[3] || (st.own || []).includes(id), avant = JSON.parse(JSON.stringify(st));
+    if (!paye) { if (S.renown < o[4]) return 'Renommée insuffisante'; if (S.coins < o[3]) return 'Pas assez de deniers'; Sim.pay(o[3], 'travaux'); (st.own = st.own || []).push(id); }
+    (st.style = st.style || {})[cat] = v; frameCam();
+    if (typeof Sound !== 'undefined') Sound.play(paye ? 'pose' : 'build');
+    if (!paye) { UI.toast(`${CHOIX[cat][0]} : ${o[1].toLowerCase()}`, false, 'star'); chantier(avant, cat, o[1]); }
+    return '';
+  };
   const buy = k => {
     const d = LIST.find(o => o[0] === k), S = Sim.S; if (!d) return '';
     if (has(k)) return ''; if (S.renown < d[3]) return 'Renommée insuffisante'; if (S.coins < d[2]) return 'Pas assez de deniers';
@@ -272,8 +351,10 @@ const Exterieur = (() => {
   };
   const acheter = k => {
     if (has(k)) return;
+    const avant = JSON.parse(JSON.stringify(state()));
     const err = buy(k); if (err) { UI.toast(err, true); if (typeof Sound !== 'undefined') Sound.play('error'); return; }
-    if (typeof Sound !== 'undefined') Sound.play('build'); UI.toast(LIST.find(o => o[0] === k)[1] + ' : la façade embellit', false, 'star'); frameCam();
+    const nom = LIST.find(o => o[0] === k)[1];
+    if (typeof Sound !== 'undefined') Sound.play('build'); UI.toast(nom + ' : la façade embellit', false, 'star'); frameCam(); chantier(avant, k, nom);
   };
   // La vue du dehors (façade fermée, rien ne la masque) ; les embellissements sont dans le grand panneau
   const open = () => {
@@ -291,7 +372,7 @@ const Exterieur = (() => {
   addEventListener('resize', () => setTimeout(() => { if (Ext.actif) frameCam(); }, 60));
 
   const Ext = {
-    actif: false, LIST, has, beauty, buy, courW, cour, facade, cartes, acheter,
+    actif: false, LIST, CHOIX, style, styles, choisir, has, beauty, buy, courW, cour, facade, cartes, acheter,
     basculer() { if (this.actif) close(true); else if (Sim.S) { if (UI.tab) UI.close(); open(); } },
     voir() { if (Sim.S) open(); }, panneau() { UI.openPage('facade'); }, cadrer: frameCam,
     base(S) { S.exterieur = { buy: [] }; close(false); },

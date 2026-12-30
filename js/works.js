@@ -122,9 +122,12 @@ const TownArt = (() => {
   return { HOUSES, paintHouse, paintMill, paintSails, paintHall, paintStatue, paintBelfry };
 })();
 
+// emprise de chaque ouvrage (largeur, hauteur), pour le voir sortir de terre
+const EMPRISE = { moulin: [150, 264], halle: [204, 136], statue: [100, 126], beffroi: [116, 422] };
+
 const Works = {
   has(k) { const w = Sim.S && Sim.S.works; return !!w && w.includes(k); },
-  buy(k) { const S = Sim.S, d = WORKS[k]; if (this.has(k)) return ''; if (S.renown < d.renown) return 'Renommée insuffisante'; if (S.coins < d.cost) return 'Pas assez de deniers'; Sim.pay(d.cost, 'travaux'); (S.works = S.works || []).push(k); S.fav.village = Math.min(100, S.fav.village + 8); return ''; },
+  buy(k) { const S = Sim.S, d = WORKS[k]; if (this.has(k)) return ''; if (S.renown < d.renown) return 'Renommée insuffisante'; if (S.coins < d.cost) return 'Pas assez de deniers'; Sim.pay(d.cost, 'travaux'); (S.works = S.works || []).push(k); S.fav.village = Math.min(100, S.fav.village + 8); if (typeof Chantier !== 'undefined') { const [bw, bh] = EMPRISE[k]; Chantier.monument(k, { x: d.x - bw / 2, y: -bh, w: bw, h: bh }, d.name); } return ''; },
   cards() {
     return Object.entries(WORKS).map(([k, d]) => { const own = this.has(k), lock = Sim.S.renown < d.renown; return `<button class="card ${own || lock || Sim.S.coins < d.cost ? 'off' : ''}" data-a="work:${k}" ${own ? 'disabled' : ''}>${UI.ico({ moulin: 'ble', halle: 'coin', statue: 'coupe', beffroi: 'crown' }[k], 40)}<span><span class="t">${d.name}</span><br><span class="d">${lock ? `Débloqué à ${d.renown} de renommée` : d.desc}</span></span>${own ? UI.ico('check', 26) : lock ? UI.ico('lock', 26) : UI.cost(d.cost)}</button>`; }).join('');
   },
@@ -152,12 +155,14 @@ const Works = {
     for (const k of ['beffroi', 'moulin', 'halle', 'statue']) {
       if (!w.includes(k)) continue; const x = WORKS[k].x;
       if (K.off(c, x - 110, -430, 220, 432)) continue;
+      const part = typeof Chantier !== 'undefined' ? Chantier.partie(k) : 1; if (part <= 0) continue;
+      if (part < 1) { c.save(); c.beginPath(); c.rect(x - 130, -EMPRISE[k][1] * part, 260, EMPRISE[k][1] * part + 14); c.clip(); }
       const sprite = (key, bw, bh, mx, my, paint) => { const e = K.bake(key + sn, bw, bh, mx, my, q => { paint(q, K, sn); K.relief(q, key === 'TT' ? 'rock' : 'plaster', -mx, -my, bw, bh, key === 'TT' ? .22 : .5, .4); K.grain(q, -mx, -my, bw, bh, .45); }, 2, key + (1 - sn)); K.put(c, e, x, 0); K.nightVeil(c, e, x, 0, veil); return e; };
       if (k === 'moulin') {
         sprite('TM', 130, 214, 58, 208, A.paintMill);
         if (sky.dark > .3) for (const y of [-112, -74]) { K.glow(c, x, y + 10, 34, .55 * sky.dark); c.fillStyle = '#ffc45a'; c.globalAlpha = sky.dark; c.fillRect(x - 5, y + 5, 10, 13); c.globalAlpha = 1; }
         const e = K.bake('TS', 200, 200, 100, 100, q => { A.paintSails(q, K); K.grain(q, -100, -100, 200, 200, .4); });
-        c.save(); c.translate(x, -160); c.rotate(t * (env.weather === 'orage' ? 1.8 : .55)); K.put(c, e, 0, 0); c.restore();
+        c.save(); c.translate(x, -160); c.rotate(part < 1 ? .4 : t * (env.weather === 'orage' ? 1.8 : .55)); K.put(c, e, 0, 0); c.restore();
       } else if (k === 'halle') {
         sprite('TL', 210, 138, 105, 134, A.paintHall);
         if (sky.dark > .25) for (const dx of [-36, 36]) { K.glow(c, x + dx, -52, 46, .6 * sky.dark); K.flame(c, x + dx, -54, .7, t, dx); }
@@ -173,6 +178,7 @@ const Works = {
         c.lineWidth = 2.6; c.beginPath(); c.moveTo(x, -175); c.lineTo(x + Math.cos(h) * 10, -175 + Math.sin(h) * 10); c.stroke(); c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, -175); c.lineTo(x + Math.cos(m) * 15, -175 + Math.sin(m) * 15); c.stroke();
         const f = u => Math.sin(t * 3 + u * 3) * 4 * u; c.fillStyle = '#b32d18'; c.beginPath(); c.moveTo(x, -416); c.quadraticCurveTo(x + 18, -415 + f(.5), x + 36, -408 + f(1)); c.lineTo(x, -400); c.closePath(); c.fill(); c.lineWidth = 1.1; c.stroke();
       }
+      if (part < 1) c.restore();
     }
     // calvaire au bord du chemin, borne de pierre et billot du fendeur
     if (!K.off(c, -905, -120, 250, 124)) {
